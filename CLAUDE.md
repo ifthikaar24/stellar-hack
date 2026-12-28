@@ -70,7 +70,7 @@ Expected value is 7.9 mUSDC per card: 7.9 for a single (costs 10) and 19.75 for 
 - Admin secret in `.env` only. Commit `.env.example`.
 
 ## Web
-Hero: "Rip a pack. Pull stock." 3D look, animated with Motion. Tapping the hero pack opens a free sample, always labelled as one. Connect wallet → add the four trustlines → get test mUSDC → choose single or pack → buy → tap the pack to open → show cards and explorer link → collection page. Handle rejected signature, missing trustline, sold out and reveal failure (retry button).
+Hero: "Rip a pack. Pull stock." The hero has the headline, a short description and a 3D scene (Three.js with React Three Fiber). Packs are opened in their own section below it, with a 3D animation. Tapping the pack there without buying opens a free sample, always labelled as one. Connect wallet → add the four trustlines → get test mUSDC → choose single or pack → buy → tap the pack to open → show cards and explorer link → collection page. Handle rejected signature, missing trustline, sold out and reveal failure (retry button).
 
 ## Build order (finish and verify each step first)
 1. Contract with tests: buy, reveal, double reveal, wrong caller, insufficient inventory, refund, reveal-after-timeout, refund-after-reveal.

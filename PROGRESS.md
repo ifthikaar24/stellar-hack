@@ -11,7 +11,8 @@ The spec is in [CLAUDE.md](CLAUDE.md). Deadline: 29 Dec 2026, 20:00 UTC.
 | 2 | Testnet setup and deploy script | Done |
 | 3 | Server (faucet, reveal) and end-to-end script | Done |
 | 4 | Web app | Done, then redesigned in part 4b |
-| 4b | Single cards, packs of 2 or 3, three stocks, 3D redesign | Done, still to be tried with a real wallet |
+| 4b | Single cards, packs of 2 or 3, three stocks, 3D redesign | Done, visuals replaced in part 4c |
+| 4c | Real 3D scenes, pack opening in its own section | Done, still to be tried with a real wallet |
 | 5 | README, LICENSE, fresh-clone test | Not started |
 | 6 | Submission (Official Rules, public repo, DoraHacks) | Not started |
 
@@ -82,6 +83,20 @@ Web:
 - Pick a tier in the odds table to see its three cards.
 
 Verified: 19 contract tests, 13 server tests and 6 web tests pass. `npm run e2e` opened a single and three packs on testnet, and the wallet held exactly what the cards showed. `npm run test:web` covers the sample, a pack, a single opened later from the collection, a declined signature and failed draws. With `-- --refund` it also gets a real refund from the web page. Setup and `npm run e2e` also passed from a clean copy.
+
+## Part 4c: Real 3D and the "Dusk" theme
+
+This replaces the look and the CSS 3D of part 4b.
+
+- Theme: a clear evening in apricot, shell pink and sky blue, which turns into a sunset while a pack is open. One typeface, Mona Sans.
+- `web/src/three/`: Three.js scenes with React Three Fiber. Foil, cards and ribbons are original and built in code, with no downloaded files.
+- Each stock is a silk ribbon shaped like a price chart: coral for mTSLA, silver blue for mAAPL, jade for mNVDA. `web/src/art/print.ts` draws the cards and wrappers, for the 3D scenes and for the flat cards in the collection.
+- Hero: headline, short description and a pack in front of a curved gallery of cards. Scrolling gathers the cards behind the pack.
+- Pack section: both products stand on the stage. A tap peels the strip off, the cards rise out, spread and flip, and their ribbons rise.
+- The odds section shows 3D cards that turn over when another tier is picked.
+- Scenes load after the page and stop drawing off screen. With reduced motion, results show at once. Without WebGL, flat cards are shown.
+
+Verified: server and web tests, types and the build pass. `npm run test:web -- --refund` passed on testnet with the new pages, including a refund. Layout checked at 390, 820, 1280 and 1920 pixels, with reduced motion, and without WebGL. Not yet tested: a real wallet extension.
 
 ## Decisions
 

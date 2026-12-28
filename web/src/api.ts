@@ -1,5 +1,5 @@
 import { UserError } from "./errors.ts";
-import type { CardData } from "./components/StockCard.tsx";
+import type { CardData } from "./art/print.ts";
 
 interface AssetId {
   code: string;

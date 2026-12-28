@@ -8,14 +8,14 @@ const SPRING = { stiffness: 140, damping: 16 };
  * and `style` on the one that turns. The style also carries `--px`, the pointer's
  * horizontal position from 0 to 100, which moves the shine on foil.
  */
-export function useTilt(degrees: number, rest: { x: number; y: number } = { x: 0, y: 0 }) {
+export function useTilt(degrees: number) {
   const still = useReducedMotion();
   const pointerX = useMotionValue(50);
   const pointerY = useMotionValue(50);
   const px = useSpring(pointerX, SPRING);
   const py = useSpring(pointerY, SPRING);
-  const rotateY = useTransform(px, (value) => rest.y + ((value - 50) / 50) * degrees);
-  const rotateX = useTransform(py, (value) => rest.x - ((value - 50) / 50) * degrees * 0.7);
+  const rotateY = useTransform(px, (value) => ((value - 50) / 50) * degrees);
+  const rotateX = useTransform(py, (value) => ((50 - value) / 50) * degrees * 0.7);
 
   return {
     area: {

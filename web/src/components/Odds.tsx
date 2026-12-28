@@ -1,32 +1,33 @@
-import { useState } from "react";
+import { useReducedMotion } from "motion/react";
+import { lazy, useState } from "react";
 import { STOCKS, TIERS, type TierName } from "../../../shared/stocks.ts";
 import { amountFor } from "../flow.ts";
+import { Scene } from "./Scene.tsx";
 import { TiltCard } from "./StockCard.tsx";
 
-const RESTS = [
-  { x: 4, y: 24 },
-  { x: 4, y: 0 },
-  { x: 4, y: -24 },
-];
+const OddsScene = lazy(() => import("../three/OddsScene.tsx"));
 
 /** The odds table doubles as the control for the cards beside it. */
 export function Odds() {
   const [chosen, setChosen] = useState<TierName>("Rare");
+  const still = useReducedMotion() ?? false;
   const tier = TIERS.find(({ name }) => name === chosen)!;
   return (
     <section className="odds-room">
       <div className="odds">
       <h2>What you can pull</h2>
       <div className="shelf">
-        {STOCKS.map((stock, index) => (
-          <TiltCard
-            key={stock.code}
-            rest={RESTS[index]}
-            stock={stock.code}
-            tier={tier.name}
-            amount={amountFor(tier.value, stock.price)}
-          />
-        ))}
+        <Scene
+          flat={
+            <div className="flat">
+              {STOCKS.map(({ code, price }) => (
+                <TiltCard key={code} stock={code} tier={tier.name} amount={amountFor(tier.value, price)} />
+              ))}
+            </div>
+          }
+        >
+          <OddsScene tier={tier.name} still={still} />
+        </Scene>
       </div>
       <div className="odds-table">
         <table>

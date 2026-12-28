@@ -1,21 +1,18 @@
 /*
- * Look: foil trading cards photographed in a pale, cool studio.
- * Colour comes from the objects. The room stays quiet.
+ * Look: a clear evening. Apricot, shell pink and sky blue by day, and a sunset
+ * when a pack opens. One typeface. The cards and foil carry the detail.
  */
 :root {
-  --room: #d5e2ec;
-  --floor: #b9ccda;
-  --paper: #f7fafc;
-  --ink: #0c1b33;
-  --ink-soft: #42536b;
-  --cobalt: #1e3fe0;
-  --cobalt-deep: #11268f;
-  --yolk: #ffc91f;
-  --yolk-deep: #c98a00;
-  --ember: #e3402b;
-  --display: "Anybody Variable", "Arial Black", sans-serif;
-  --body: "Hanken Grotesk Variable", "Segoe UI", sans-serif;
-  --gutter: clamp(1rem, 4vw, 3.5rem);
+  --apricot: #ffd9bd;
+  --shell: #f8d3d2;
+  --sky: #c6d8f0;
+  --cloud: #fdf7f3;
+  --ink: #231a2e;
+  --ink-soft: #62546b;
+  --line: rgb(35 26 46 / 0.14);
+  --coral: #d8435f;
+  --font: "Mona Sans Variable", "Segoe UI", sans-serif;
+  --gutter: clamp(1.25rem, 5vw, 5rem);
 }
 
 *,
@@ -25,13 +22,13 @@
 }
 
 html {
-  background: var(--room);
+  background: var(--cloud);
 }
 
 body {
   margin: 0;
   color: var(--ink);
-  font: 1.0625rem / 1.5 var(--body);
+  font: 1.0625rem / 1.55 var(--font);
   overflow-x: clip;
 }
 
@@ -56,15 +53,15 @@ ul {
 
 h1,
 h2 {
-  font-family: var(--display);
-  font-weight: 900;
-  font-stretch: 118%;
-  line-height: 1;
+  font-weight: 500;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
   text-wrap: balance;
 }
 
 h2 {
-  font-size: clamp(2rem, 4.4vw, 3.5rem);
+  font-size: clamp(1.75rem, 3vw, 2.625rem);
 }
 
 a {
@@ -88,7 +85,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid var(--cobalt);
+  outline: 2px solid var(--ink);
   outline-offset: 4px;
 }
 
@@ -100,52 +97,36 @@ button:disabled {
   clip-path: inset(50%);
 }
 
-/* A key you can press: the thick lower edge shrinks as it goes down. */
 .key {
-  min-height: 3rem;
-  padding: 0.5rem 1.5rem;
-  background: var(--yolk);
+  min-height: 3.25rem;
+  padding: 0.5rem 1.75rem;
+  background: var(--ink);
+  color: #fff;
   border: 0;
-  border-radius: 10px;
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.65),
-    0 6px 0 var(--yolk-deep),
-    0 14px 18px rgb(12 27 51 / 0.22);
-  font-weight: 750;
+  border-radius: 2rem;
+  font-weight: 600;
   transition:
-    transform 0.12s,
-    box-shadow 0.12s;
+    transform 0.2s,
+    background 0.2s;
 }
 
 .key:hover:enabled {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.65),
-    0 8px 0 var(--yolk-deep),
-    0 18px 22px rgb(12 27 51 / 0.24);
+  background: #45304f;
 }
 
 .key:active:enabled {
-  transform: translateY(5px);
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.5),
-    0 1px 0 var(--yolk-deep),
-    0 3px 5px rgb(12 27 51 / 0.3);
+  transform: scale(0.97);
 }
 
 .key:disabled {
-  background: #e4ebf1;
+  background: rgb(35 26 46 / 0.12);
   color: var(--ink-soft);
-  box-shadow:
-    inset 0 2px 0 #fff,
-    0 6px 0 #a5b8c7;
 }
 
 .text-button {
   padding: 0.25rem 0;
   background: none;
   border: 0;
-  font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -155,5 +136,5 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 1rem 1.5rem;
+  gap: 1rem 1.75rem;
 }

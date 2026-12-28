@@ -1,5 +1,5 @@
 import { STOCKS, TIERS } from "../../shared/stocks.ts";
-import type { CardData } from "./components/StockCard.tsx";
+import type { CardData } from "./art/print.ts";
 import { Product, amountFor } from "./flow.ts";
 
 const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)];

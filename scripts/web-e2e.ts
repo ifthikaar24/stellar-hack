@@ -90,7 +90,7 @@ try {
     const text = await result.innerText();
     const cards = text.replace("Now in your wallet: ", "").split(", ");
     assert.ok(sizes.includes(cards.length), text);
-    assert.equal(await page.locator(".pulled").count(), cards.length);
+    assert.equal(await page.locator(".stage").getAttribute("data-cards"), String(cards.length));
     for (const [amount, code] of cards.map((card) => card.split(" "))) {
       totals.set(code, (totals.get(code) ?? 0n) + BigInt(Math.round(Number(amount) * 1e7)));
     }
