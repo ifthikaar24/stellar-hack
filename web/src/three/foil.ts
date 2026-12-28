@@ -17,7 +17,7 @@ interface Point {
   tooth: number;
 }
 
-export interface Sheet {
+interface Sheet {
   geometry: BufferGeometry;
   points: Point[];
   side: Side;

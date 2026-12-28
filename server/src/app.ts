@@ -1,8 +1,9 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import express, { type ErrorRequestHandler } from "express";
+import { type ContractPack, Status } from "../../shared/contract.ts";
 import { STOCKS, type StockCode, TIERS, type TierName, UNIT, formatAmount } from "../../shared/stocks.ts";
 import { PASSPHRASE } from "../../shared/submit.ts";
-import { type Chain, type Pack, Status } from "./chain.ts";
+import type { Chain } from "./chain.ts";
 import type { Config } from "./config.ts";
 import { ApiError } from "./errors.ts";
 import { RateLimiter } from "./limiter.ts";
@@ -11,7 +12,7 @@ const FAUCET_AMOUNT = 100n;
 const MINUTE = 60_000;
 const MAX_U64 = 2n ** 64n - 1n;
 
-export type PublicConfig = Pick<Config, "rpcUrl" | "contractId" | "usdc" | "stocks">;
+type PublicConfig = Pick<Config, "rpcUrl" | "contractId" | "usdc" | "stocks">;
 
 interface Reveal {
   packId: string;
@@ -75,7 +76,7 @@ export function createApp(config: PublicConfig, chain: Chain) {
     }
   });
 
-  async function settled(packId: bigint, pack: Pack): Promise<Reveal> {
+  async function settled(packId: bigint, pack: ContractPack): Promise<Reveal> {
     if (pack.status === Status.Refunded) {
       throw new ApiError(409, "refunded", "This pack was refunded.");
     }
@@ -142,7 +143,7 @@ export function createApp(config: PublicConfig, chain: Chain) {
   return app;
 }
 
-function toReveal(packId: bigint, pack: Pack, txHash: string | null): Reveal {
+function toReveal(packId: bigint, pack: ContractPack, txHash: string | null): Reveal {
   return {
     packId: packId.toString(),
     cards: pack.cards

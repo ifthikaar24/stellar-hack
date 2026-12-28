@@ -1,11 +1,6 @@
 /** Pure rules that decide what the user can do next. */
+import { type ContractInfo, type ContractPack, Product, Status } from "../../shared/contract.ts";
 import { UNIT, formatAmount } from "../../shared/stocks.ts";
-
-export const Status = { Pending: 0, Revealed: 1, Refunded: 2 } as const;
-
-/** Matches `Product` in the contract. */
-export const Product = { Single: 0, Pack: 1 } as const;
-export type Product = (typeof Product)[keyof typeof Product];
 
 export interface Account {
   /** False until the account has some XLM. */
@@ -16,24 +11,13 @@ export interface Account {
   stocks: (bigint | null)[];
 }
 
-export interface Shop {
-  single_price: bigint;
-  pack_price: bigint;
-  cards_available: number;
-  refund_timeout: number;
-  packs_sold: bigint;
+export interface Shop extends ContractInfo {
+  /** The latest ledger. */
   ledger: number;
 }
 
-export interface Pack {
+export interface Pack extends ContractPack {
   id: bigint;
-  buyer: string;
-  product: Product;
-  paid: bigint;
-  status: number;
-  /** Empty until revealed. A slot with tier 0 holds no card. */
-  cards: { stock: number; tier: number; amount: bigint }[];
-  bought_at: number;
   /** Ledger of the purchase, or of the reveal or refund that settled it. */
   changed_at: number;
 }
@@ -63,14 +47,14 @@ export function ownedCards(packs: Pack[]) {
   return packs
     .filter((pack) => pack.status === Status.Revealed)
     .flatMap((pack) => pack.cards.filter((card) => card.tier > 0).map((card, slot) => ({ ...card, pack, slot })))
-    .sort((a, b) => b.tier - a.tier || Number(b.pack.id - a.pack.id) || a.slot - b.slot);
+    .toSorted((a, b) => b.tier - a.tier || Number(b.pack.id - a.pack.id) || a.slot - b.slot);
 }
 
 /** The packs opened last, newest first. */
 export function latestPulls(packs: Pack[], count: number): Pack[] {
   return packs
     .filter((pack) => pack.status === Status.Revealed)
-    .sort((a, b) => b.changed_at - a.changed_at || Number(b.id - a.id))
+    .toSorted((a, b) => b.changed_at - a.changed_at || Number(b.id - a.id))
     .slice(0, count);
 }
 
@@ -83,7 +67,11 @@ export function timeAgo(ledgers: number): string {
   const minutes = Math.floor((ledgers * LEDGER_SECONDS) / 60);
   if (minutes < 1) return "just now";
   const [count, unit] =
-    minutes < 60 ? [minutes, "minute"] : minutes < 1440 ? [Math.floor(minutes / 60), "hour"] : [Math.floor(minutes / 1440), "day"];
+    minutes < 60
+      ? [minutes, "minute"]
+      : minutes < 1440
+        ? [Math.floor(minutes / 60), "hour"]
+        : [Math.floor(minutes / 1440), "day"];
   return `about ${count} ${unit}${count === 1 ? "" : "s"} ago`;
 }
 

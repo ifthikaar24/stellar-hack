@@ -91,7 +91,7 @@ const deployment = await contract.Client.deploy(
   },
 );
 const deployed = await deployment.signAndSend();
-const packId = deployed.result.options.contractId;
+const packContractId = deployed.result.options.contractId;
 report("Deploy pack contract", deployed.sendTransactionResponse!.hash);
 
 console.log("Stocking the contract...");
@@ -100,14 +100,14 @@ for (const { asset, code, price } of stocks) {
   const amount = (BigInt(CARDS_COVERED * bestCard) * UNIT) / BigInt(price);
   const mint = new Contract(asset.contractId(PASSPHRASE)).call(
     "mint",
-    new Address(packId).toScVal(),
+    new Address(packContractId).toScVal(),
     nativeToScVal(amount, { type: "i128" }),
   );
   await step(`Stock ${code}`, [mint], [issuer], { soroban: true });
 }
 
 const { result: info } = await server.queryContract<{ pack_price: bigint; cards_available: number }>(
-  packId,
+  packContractId,
   "info",
   null,
   PASSPHRASE,
@@ -122,7 +122,7 @@ await writeFile(
   envPath,
   `# Written by \`npm run setup\`. Testnet only. Do not commit.
 STELLAR_RPC_URL=${RPC_URL}
-PACK_CONTRACT_ID=${packId}
+PACK_CONTRACT_ID=${packContractId}
 ASSET_ISSUER=${issuer.publicKey()}
 ADMIN_SECRET=${admin.secret()}
 FAUCET_SECRET=${faucet.secret()}
@@ -133,8 +133,8 @@ FAUCET_SECRET=${faucet.secret()}
 console.log(`
 Done. Wrote .env
 
-  Pack contract  ${packId}
+  Pack contract  ${packContractId}
 ${[usdc, ...stocks.map(({ asset }) => asset)].map((asset) => `  ${asset.code.padEnd(14)} ${asset.contractId(PASSPHRASE)}`).join("\n")}
   Issuer         ${issuer.publicKey()}
 
-  https://stellar.expert/explorer/testnet/contract/${packId}`);
+  https://stellar.expert/explorer/testnet/contract/${packContractId}`);

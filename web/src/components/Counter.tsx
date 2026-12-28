@@ -1,5 +1,6 @@
+import { Product } from "../../../shared/contract.ts";
 import { formatAmount } from "../../../shared/stocks.ts";
-import { Product, type Step, nextStep, priceOf } from "../flow.ts";
+import { type Step, nextStep, priceOf } from "../flow.ts";
 import type { ShopState } from "../useShop.ts";
 import { connect } from "../wallet.ts";
 

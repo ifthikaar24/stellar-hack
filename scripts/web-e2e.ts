@@ -19,6 +19,12 @@ import { connect } from "../server/src/chain.ts";
 import { config } from "../server/src/config.ts";
 import { PASSPHRASE } from "../shared/submit.ts";
 
+declare global {
+  interface Window {
+    answerWallet: (request: unknown) => Promise<object>;
+  }
+}
+
 const buyer = Keypair.random();
 let declineNext = false;
 
@@ -50,7 +56,7 @@ async function installWallet(page: Page) {
   await page.addInitScript(() => {
     window.addEventListener("message", async ({ data }) => {
       if (data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
-      const answer = await (window as any).answerWallet(data);
+      const answer = await window.answerWallet(data);
       window.postMessage({ source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: data.messageId, ...answer }, "*");
     });
   });
@@ -120,7 +126,10 @@ try {
   const dots = page.getByRole("list", { name: "Slides" }).getByRole("button");
   for (let slide = 1; slide < (await dots.count()); slide++) {
     await page.keyboard.press("ArrowDown");
-    await page.waitForFunction((n) => document.querySelectorAll(".deck-controls li button")[n].ariaCurrent === "true", slide);
+    await page.waitForFunction(
+      (n) => document.querySelectorAll(".deck-controls li button")[n].ariaCurrent === "true",
+      slide,
+    );
   }
   await button("Go to the shop").click();
   await page.getByRole("heading", { name: "Pick your pack" }).waitFor();
@@ -173,7 +182,11 @@ try {
   const tiers = page.getByRole("group", { name: "Show cards by tier" }).getByRole("button");
   const counts = (await tiers.locator("strong").allInnerTexts()).map(Number);
   assert.equal(counts[0], opened);
-  assert.equal(counts.slice(1).reduce((sum, count) => sum + count), opened, "tier counts do not add up");
+  assert.equal(
+    counts.slice(1).reduce((sum, count) => sum + count),
+    opened,
+    "tier counts do not add up",
+  );
   await shoot("collection");
   const tier = counts.findIndex((count, index) => index > 0 && count > 0);
   await tiers.nth(tier).click();

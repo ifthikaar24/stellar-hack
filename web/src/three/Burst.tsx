@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { type RefObject, useLayoutEffect, useMemo, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { Color, DoubleSide, type InstancedMesh, Object3D } from "three";
 
 const spot = new Object3D();
@@ -10,6 +10,7 @@ interface Props {
   clock: RefObject<number>;
   at: [number, number, number];
   colors: string[];
+  /** Fixed for the life of the burst, like `speed`. */
   count: number;
   speed?: number;
 }
@@ -17,20 +18,18 @@ interface Props {
 /** Flakes of foil thrown outward that flutter down. */
 export function Burst({ start, clock, at, colors, count, speed = 2.6 }: Props) {
   const mesh = useRef<InstancedMesh>(null);
-  const flakes = useMemo(
-    () =>
-      Array.from({ length: count }, () => {
-        const angle = Math.random() * Math.PI * 2;
-        const power = speed * (0.35 + Math.random() * 0.75);
-        return {
-          x: Math.cos(angle) * power,
-          y: Math.sin(angle) * power + 0.9,
-          z: Math.random() * 2.2,
-          spin: 4 + Math.random() * 9,
-          size: 0.5 + Math.random(),
-        };
-      }),
-    [count, speed],
+  const [flakes] = useState(() =>
+    Array.from({ length: count }, () => {
+      const angle = Math.random() * Math.PI * 2;
+      const power = speed * (0.35 + Math.random() * 0.75);
+      return {
+        x: Math.cos(angle) * power,
+        y: Math.sin(angle) * power + 0.9,
+        z: Math.random() * 2.2,
+        spin: 4 + Math.random() * 9,
+        size: 0.5 + Math.random(),
+      };
+    }),
   );
 
   useLayoutEffect(() => {

@@ -63,14 +63,22 @@ npm run dev
 
 | Command | What it checks |
 |---|---|
-| `npm test` | Server and web unit tests |
-| `npm run typecheck` | Types |
+| `npm run check` | Everything that needs no network: format, lint, types, unit tests and the build |
+| `npm test` | Only the server and web unit tests |
 | `npm run e2e` | Buys and opens four products on testnet, then compares the wallet with the cards. Add `-- --refund` to test a refund, which takes about 5 minutes |
 | `npm run test:web` | The whole website in Chrome on testnet, with a stand-in for the wallet extension. Needs Chrome |
 | `npm run test:contract` | Contract tests. Needs [Rust](https://rustup.rs) 1.91 or later |
 
 `wasm/stockpacks.wasm` is the prebuilt contract that setup deploys. To rebuild it, install the
 [Stellar CLI](https://developers.stellar.org/docs/tools/cli) and run `npm run build:contract`.
+
+### Changing the code
+
+- Run `npm run format`, then `npm run check`. [GitHub Actions](.github/workflows/check.yml) runs the same check and the
+  contract tests on every push to `main` and every pull request.
+- Stocks, prices and odds are in [shared/stocks.ts](shared/stocks.ts). The contract has its own copy of the odds in
+  [lib.rs](contracts/pack/src/lib.rs), so change both. Then rebuild the contract and run `npm run setup` again.
+- The contract's types are in [shared/contract.ts](shared/contract.ts), for the server, website and scripts.
 
 ## Innovation
 
@@ -136,7 +144,7 @@ There is no database. The website reads balances, packs and pulls straight from 
 | [contracts/pack](contracts/pack/src/lib.rs) | The contract in Rust: `buy_pack`, `reveal`, `refund`, `get_pack`, `info` |
 | [server](server/src) | Express API: the mUSDC faucet and the reveal endpoint |
 | [web](web/src) | React website, with 3D scenes in Three.js and React Three Fiber |
-| [shared](shared) | Stocks, odds and transaction code used by the server, website and scripts |
+| [shared](shared) | Contract types, stocks, odds and transaction code used by the server, website and scripts |
 | [scripts](scripts) | Setup and the end-to-end tests |
 
 | Endpoint | What it does |

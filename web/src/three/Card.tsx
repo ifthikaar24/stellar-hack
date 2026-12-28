@@ -1,12 +1,20 @@
 import type { Ref } from "react";
-import { ExtrudeGeometry, type Group, type Material, MeshPhysicalMaterial, MeshStandardMaterial, Shape, ShapeGeometry } from "three";
+import {
+  ExtrudeGeometry,
+  type Group,
+  type Material,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  Shape,
+  ShapeGeometry,
+} from "three";
 import type { TierName } from "../../../shared/stocks.ts";
 import { type CardData, cardBackPrint, cardPrint } from "../art/print.ts";
 import { Silk } from "./Silk.tsx";
 import { opal, textureOf } from "./print.ts";
 
 /** Cards are one unit wide. */
-export const CARD_HEIGHT = 1.42;
+const CARD_HEIGHT = 1.42;
 const THICKNESS = 0.024;
 
 function rounded(width: number, height: number, radius: number) {
@@ -70,11 +78,22 @@ export function Card({ silk, hidden = false, still = false, ref, ...card }: Prop
     <group ref={ref} visible={!hidden}>
       <mesh geometry={body} material={metalOf(card.tier)} castShadow />
       <mesh geometry={front} position-z={THICKNESS / 2 + 0.002} receiveShadow>
-        <meshPhysicalMaterial map={textureOf(cardPrint(card, still))} roughness={0.42} clearcoat={0.5} envMapIntensity={0.45} iridescence={card.tier === "Grail" ? 1 : 0} />
+        <meshPhysicalMaterial
+          map={textureOf(cardPrint(card, still))}
+          roughness={0.42}
+          clearcoat={0.5}
+          envMapIntensity={0.45}
+          iridescence={card.tier === "Grail" ? 1 : 0}
+        />
       </mesh>
       {!still && (
         <mesh geometry={backPanel} position-z={-THICKNESS / 2 - 0.002} rotation-y={Math.PI}>
-          <meshPhysicalMaterial map={textureOf(cardBackPrint())} roughness={0.3} clearcoat={0.8} envMapIntensity={0.6} />
+          <meshPhysicalMaterial
+            map={textureOf(cardBackPrint())}
+            roughness={0.3}
+            clearcoat={0.8}
+            envMapIntensity={0.6}
+          />
         </mesh>
       )}
       <group ref={silk} position={[0, 0.18, 0.012]}>

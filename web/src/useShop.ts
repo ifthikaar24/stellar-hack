@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Product } from "../../shared/contract.ts";
 import { type Reveal, claimUsdc, fetchConfig, revealPack } from "./api.ts";
 import { messageOf } from "./errors.ts";
-import type { Account, Pack, Product, Shop } from "./flow.ts";
+import type { Account, Pack, Shop } from "./flow.ts";
 import { type Stellar, createStellar } from "./stellar.ts";
 import { watchAddress } from "./wallet.ts";
 
 const REFRESH_MS = 15_000;
 
 /** The pack on the stage, from purchase until the user moves on. */
-export interface Opening {
+interface Opening {
   packId: bigint;
   product: Product;
   reveal: Reveal | null;
@@ -29,8 +30,8 @@ export function useShop() {
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const current = useRef(address);
-  current.current = address;
+  /** The connected address at this moment, for answers that arrive after a switch. */
+  const current = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {

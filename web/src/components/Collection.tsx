@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import { Product, Status } from "../../../shared/contract.ts";
 import { STOCKS, TIERS, formatAmount } from "../../../shared/stocks.ts";
-import { type Pack, Product, Status, nameOf, ownedCards, packAction } from "../flow.ts";
+import { type Pack, nameOf, ownedCards, packAction } from "../flow.ts";
 import type { ShopState } from "../useShop.ts";
 import { connect } from "../wallet.ts";
 import { CardFan } from "./CardFan.tsx";
@@ -15,7 +16,7 @@ interface Props {
 }
 
 /** Tier numbers as the contract stores them, the best first. */
-const BEST_FIRST = TIERS.map((tier, index) => ({ ...tier, number: index + 1 })).reverse();
+const BEST_FIRST = TIERS.map((tier, index) => ({ ...tier, number: index + 1 })).toReversed();
 
 export function Collection({ state, onOpen, onShop }: Props) {
   /** Null shows every tier. */

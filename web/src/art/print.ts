@@ -1,6 +1,6 @@
 /** Everything printed on cards and wrappers, drawn on canvases. Used flat and as 3D textures. */
+import { Product } from "../../../shared/contract.ts";
 import { STOCKS, type StockCode, TIERS, type TierName } from "../../../shared/stocks.ts";
-import { Product } from "../flow.ts";
 
 export interface CardData {
   stock: StockCode;
@@ -12,7 +12,10 @@ const FONT = '"Mona Sans Variable", "Segoe UI", sans-serif';
 const INK = "#231a2e";
 
 /** Canvas text silently falls back to another font unless ours has loaded. */
-export const fontsReady = Promise.allSettled([document.fonts.load(`500 40px ${FONT}`), document.fonts.load(`600 40px ${FONT}`)]);
+export const fontsReady = Promise.allSettled([
+  document.fonts.load(`500 40px ${FONT}`),
+  document.fonts.load(`600 40px ${FONT}`),
+]);
 
 const cache = new Map<string, HTMLCanvasElement>();
 
@@ -30,13 +33,28 @@ export function draw(key: string, width: number, height: number, paint: (ctx: Ca
 
 /** Each stock is a colour of evening sky, from top to bottom, and a silk that shines from `light` to `deep`. */
 export const PALETTE: Record<StockCode, { sky: string[]; light: string; deep: string; silk: string[] }> = {
-  mTSLA: { sky: ["#ffeee2", "#ffb797", "#e8617a", "#a82358"], light: "#fff1e6", deep: "#c22a5e", silk: ["#ff7f5e", "#ffc2a1", "#d93b6c"] },
-  mAAPL: { sky: ["#fbfaf8", "#d3dff0", "#8ba3cd", "#4a5c94"], light: "#ffffff", deep: "#5b70ad", silk: ["#c9d6ee", "#f6f4f2", "#8199d0"] },
-  mNVDA: { sky: ["#fbf9dc", "#b9e3bd", "#4fae9b", "#17665f"], light: "#fbffe6", deep: "#1d7d70", silk: ["#6fcf9f", "#e4f3b4", "#2f9c8c"] },
+  mTSLA: {
+    sky: ["#ffeee2", "#ffb797", "#e8617a", "#a82358"],
+    light: "#fff1e6",
+    deep: "#c22a5e",
+    silk: ["#ff7f5e", "#ffc2a1", "#d93b6c"],
+  },
+  mAAPL: {
+    sky: ["#fbfaf8", "#d3dff0", "#8ba3cd", "#4a5c94"],
+    light: "#ffffff",
+    deep: "#5b70ad",
+    silk: ["#c9d6ee", "#f6f4f2", "#8199d0"],
+  },
+  mNVDA: {
+    sky: ["#fbf9dc", "#b9e3bd", "#4fae9b", "#17665f"],
+    light: "#fbffe6",
+    deep: "#1d7d70",
+    silk: ["#6fcf9f", "#e4f3b4", "#2f9c8c"],
+  },
 };
 
-/** The rise and dips of a price chart, from 0 to about 1. The 3D ribbons follow the same line. */
-export const chart = (s: number, shift = 0) =>
+/** The rise and dips of a price chart, from 0 to about 1. `LAY` in three/Silk.tsx repeats it for the graphics chip. */
+const chart = (s: number, shift = 0) =>
   0.12 + 0.62 * s ** 1.25 + 0.13 * Math.sin(s * 7.4 + 0.5 + shift) + 0.07 * Math.sin(s * 15 + 1.3 + shift * 1.7);
 
 /** A sheet of silk: many hairlines, each a little further along than the last. */

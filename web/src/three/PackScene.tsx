@@ -1,8 +1,16 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, type Group, MathUtils, type Mesh, type MeshBasicMaterial, type PerspectiveCamera, type PointLight } from "three";
+import {
+  AdditiveBlending,
+  type Group,
+  MathUtils,
+  type Mesh,
+  type MeshBasicMaterial,
+  type PerspectiveCamera,
+  type PointLight,
+} from "three";
+import { Product } from "../../../shared/contract.ts";
 import { type CardData, FOIL } from "../art/print.ts";
-import { Product } from "../flow.ts";
 import { Burst } from "./Burst.tsx";
 import { Card } from "./Card.tsx";
 import { Breeze } from "./Silk.tsx";
@@ -23,9 +31,31 @@ const flipAt = (index: number) => FIRST_FLIP + index * FLIP_GAP;
 const endOf = (count: number) => flipAt(count - 1) + FLIP + 0.35;
 
 /** Where cards land, in units from the middle of the stage. */
-const ROW = [[[0, 0]], [[-0.62, 0], [0.62, 0]], [[-1.2, 0], [0, 0], [1.2, 0]]];
+const ROW = [
+  [[0, 0]],
+  [
+    [-0.62, 0],
+    [0.62, 0],
+  ],
+  [
+    [-1.2, 0],
+    [0, 0],
+    [1.2, 0],
+  ],
+];
 /** Narrow stages have room for two cards side by side. */
-const STACK = [[[0, 0]], [[-0.56, 0], [0.56, 0]], [[-0.56, 0.76], [0.56, 0.76], [0, -0.76]]];
+const STACK = [
+  [[0, 0]],
+  [
+    [-0.56, 0],
+    [0.56, 0],
+  ],
+  [
+    [-0.56, 0.76],
+    [0.56, 0.76],
+    [0, -0.76],
+  ],
+];
 
 const GLOW = { Dust: "#ffe9dc", Common: "#a9c4ff", Rare: "#ffcf7a", Grail: "#ffc4e4" };
 const FLAKES = {
@@ -196,7 +226,9 @@ function Pack({ product, cards, ripped, waiting, ready, still, onSettled }: Pack
       );
       holder.rotation.set(
         Math.sin(Math.PI * turn) * -0.18 - pointer.y * 0.16 * idle,
-        Math.PI * (1 - turned) + fan * (1 - part) * Math.sin(t * 5) * 0.12 + (pointer.x * 0.3 + Math.sin(now * 0.8 + index) * 0.1) * idle,
+        Math.PI * (1 - turned) +
+          fan * (1 - part) * Math.sin(t * 5) * 0.12 +
+          (pointer.x * 0.3 + Math.sin(now * 0.8 + index) * 0.1) * idle,
         off * -0.13 * fan * (1 - part),
       );
       holder.scale.setScalar(0.94 + 0.06 * part);
@@ -241,7 +273,14 @@ function Pack({ product, cards, ripped, waiting, ready, still, onSettled }: Pack
       </mesh>
       {cards && (
         <>
-          <Burst start={TEAR[0] + 0.35} clock={clock} at={[0.1, 0.8, 0.3]} colors={FOIL[product].flakes} count={40} speed={2} />
+          <Burst
+            start={TEAR[0] + 0.35}
+            clock={clock}
+            at={[0.1, 0.8, 0.3]}
+            colors={FOIL[product].flakes}
+            count={40}
+            speed={2}
+          />
           {cards.map((card, index) => (
             <group key={index}>
               <Card

@@ -1,8 +1,9 @@
 import { useReducedMotion } from "motion/react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Product } from "../../../shared/contract.ts";
 import { STOCKS, TIERS } from "../../../shared/stocks.ts";
 import { fontsReady, wrapperPrint } from "../art/print.ts";
-import { Product, amountFor } from "../flow.ts";
+import { amountFor } from "../flow.ts";
 import type { ShopState } from "../useShop.ts";
 import { CardFan } from "./CardFan.tsx";
 import { EXPLORER } from "./Proof.tsx";
@@ -11,7 +12,18 @@ import { TiltCard } from "./StockCard.tsx";
 const REPO = "https://github.com/ifthikaar24/stellar-hack";
 const MARKET_SOURCE = "https://cointelegraph.com/news/stellar-tokenized-rwa-market-nears-4b-after-fourfold-2026-growth";
 
-const SLIDES = ["StockPacks", "The problem", "The idea", "The cards", "How it works", "Buyer protection", "Proof", "The market", "What is real", "Try it"];
+const SLIDES = [
+  "StockPacks",
+  "The problem",
+  "The idea",
+  "The cards",
+  "How it works",
+  "Buyer protection",
+  "Proof",
+  "The market",
+  "What is real",
+  "Try it",
+];
 
 const FORWARD = ["ArrowRight", "ArrowDown", "PageDown", " "];
 const BACK = ["ArrowLeft", "ArrowUp", "PageUp"];
@@ -89,9 +101,15 @@ export function Pitch({ state, onShop, onProof }: Props) {
         <Slide>
           <h2>A first tokenized stock is hard to get excited about</h2>
           <ul className="slide-points">
-            <Point title="It starts with a form">Which token, how much, at what price? Newcomers do not know yet.</Point>
-            <Point title="Then comes the setup">A wallet, a network fee and an approval for each asset, before anything happens.</Point>
-            <Point title="And it ends with a number">A balance goes up a little. There is nothing to look forward to or show a friend.</Point>
+            <Point title="It starts with a form">
+              Which token, how much, at what price? Newcomers do not know yet.
+            </Point>
+            <Point title="Then comes the setup">
+              A wallet, a network fee and an approval for each asset, before anything happens.
+            </Point>
+            <Point title="And it ends with a number">
+              A balance goes up a little. There is nothing to look forward to or show a friend.
+            </Point>
           </ul>
         </Slide>
 
@@ -143,16 +161,24 @@ export function Pitch({ state, onShop, onProof }: Props) {
               A Soroban contract picks the cards and sends the stock to the buyer in the same transaction.
             </Point>
           </ol>
-          <p>In one transaction, a buyer could cancel every bad draw. In two, the payment is made before the cards exist.</p>
+          <p>
+            In one transaction, a buyer could cancel every bad draw. In two, the payment is made before the cards exist.
+          </p>
         </Slide>
 
         <Slide>
           <h2>The contract protects the buyer</h2>
           <ul className="slide-points slide-four">
-            <Point title="Every pack is covered">It sells a pack only if it could pay the best card in every slot.</Point>
-            <Point title="Payments never get stuck">If a pack is not opened in about 5 minutes, the buyer can take the money back.</Point>
+            <Point title="Every pack is covered">
+              It sells a pack only if it could pay the best card in every slot.
+            </Point>
+            <Point title="Payments never get stuck">
+              If a pack is not opened in about 5 minutes, the buyer can take the money back.
+            </Point>
             <Point title="One result per pack">A pack is opened once or refunded once, never both.</Point>
-            <Point title="Any draw goes through">All three stocks move every time, even at zero, so no result can fail for touching the wrong balance.</Point>
+            <Point title="Any draw goes through">
+              All three stocks move every time, even at zero, so no result can fail for touching the wrong balance.
+            </Point>
           </ul>
           <p>19 contract tests cover these rules, including both orders of reveal and refund.</p>
         </Slide>
@@ -209,9 +235,16 @@ export function Pitch({ state, onShop, onProof }: Props) {
         <Slide>
           <h2>What is real, and what is next</h2>
           <ul className="slide-points">
-            <Point title="Works today">Buying, drawing, payouts and refunds, all on testnet. Anyone can deploy a copy with one command.</Point>
-            <Point title="Mocked for the demo">The stocks, the money and the prices. The randomness cannot be verified independently, and our server starts each draw.</Point>
-            <Point title="Needed for a real launch">Verifiable randomness, licensed stock tokens and legal advice. After that, packs you can send as a gift.</Point>
+            <Point title="Works today">
+              Buying, drawing, payouts and refunds, all on testnet. Anyone can deploy a copy with one command.
+            </Point>
+            <Point title="Mocked for the demo">
+              The stocks, the money and the prices. The randomness cannot be verified independently, and our server
+              starts each draw.
+            </Point>
+            <Point title="Needed for a real launch">
+              Verifiable randomness, licensed stock tokens and legal advice. After that, packs you can send as a gift.
+            </Point>
           </ul>
         </Slide>
 

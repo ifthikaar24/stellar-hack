@@ -1,0 +1,82 @@
+/* Proof page: recent pulls with links to a public explorer. */
+.proof {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-content: start;
+  align-items: start;
+  gap: 2.5rem clamp(2rem, 5vw, 5rem);
+  min-height: 90vh;
+  padding: 8rem max(var(--gutter), calc((100% - 76rem) / 2)) 6rem;
+  background: linear-gradient(#fde6da, var(--cloud) 24rem);
+}
+
+.proof h1 {
+  font-size: clamp(2rem, 3.6vw, 3rem);
+}
+
+.proof-text p {
+  max-width: 32rem;
+  margin: 1.25rem 0;
+}
+
+/* Beside the text, the list scrolls on its own and the text stays in view. */
+@media (min-width: 1081px) {
+  .pulls {
+    max-height: max(20rem, calc(100svh - 17rem));
+    padding-right: 0.75rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d9a99c transparent;
+  }
+}
+
+.pulls > li {
+  display: grid;
+  grid-template-columns: 12.5rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+}
+
+.pulls > li:nth-child(odd) {
+  background: #faebe4;
+}
+
+.pulls strong,
+.pulls div span {
+  display: block;
+}
+
+.pulls strong {
+  font-weight: 600;
+}
+
+.pulls div span {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.proof h2 {
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+
+.proof .key {
+  margin-top: 1.25rem;
+}
+
+.proof-wait {
+  color: var(--ink-soft);
+}
+
+/* The dot has the metal of the card's tier. */
+.pulls li li::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.625rem;
+  background: var(--metal);
+  border-radius: 50%;
+}

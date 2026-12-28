@@ -1,0 +1,92 @@
+/* Odds */
+.odds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 27rem);
+  align-items: center;
+  gap: 1rem clamp(2rem, 5vw, 5rem);
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: clamp(4rem, 9vw, 8rem) var(--gutter);
+}
+
+.odds h2 {
+  grid-column: 1 / -1;
+}
+
+.shelf {
+  position: relative;
+  height: clamp(20rem, 34vw, 30rem);
+}
+
+table {
+  width: 100%;
+  margin-bottom: 1.5rem;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 0.75rem;
+  text-align: left;
+}
+
+th,
+td {
+  white-space: nowrap;
+  padding: 0.875rem 1rem;
+  text-align: right;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+thead th {
+  padding-block: 0.25rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+tbody th {
+  border-radius: 1rem 0 0 1rem;
+  font-weight: 600;
+}
+
+tbody td:last-child {
+  border-radius: 0 1rem 1rem 0;
+}
+
+tbody th,
+tbody td {
+  transition: background 0.2s;
+}
+
+tbody label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+tbody input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+tbody tr:hover > * {
+  background: #faebe4;
+}
+
+tbody .is-chosen > *,
+tbody .is-chosen:hover > * {
+  background: #f9dcd3;
+}
+
+.odds-table p + p {
+  margin-top: 0.75rem;
+  color: var(--ink-soft);
+}

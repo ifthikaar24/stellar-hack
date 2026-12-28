@@ -11,11 +11,15 @@ import { Address, Contract, Keypair, Operation, nativeToScVal, scValToNative } f
 import { createApp } from "../server/src/app.ts";
 import { connect } from "../server/src/chain.ts";
 import { config } from "../server/src/config.ts";
+import { Product } from "../shared/contract.ts";
 import { PatientServer } from "../shared/rpc.ts";
 import { submit } from "../shared/submit.ts";
 
-/** Matches `Product` in the contract. */
-const Product = { Single: 0, Pack: 1 };
+interface Card {
+  stock: string;
+  tier: string;
+  amount: string;
+}
 
 const server = new PatientServer(config.rpcUrl);
 const chain = connect(config);
@@ -67,7 +71,7 @@ try {
   }
   console.log("Passed");
 
-  async function buy(product: number) {
+  async function buy(product: Product) {
     const operation = packContract.call(
       "buy_pack",
       new Address(address).toScVal(),
@@ -79,10 +83,10 @@ try {
     return { packId, packIdArg: bought.returnValue!, ledger: bought.ledger };
   }
 
-  async function buyAndReveal(product: number): Promise<{ stock: string; tier: string; amount: string }[]> {
+  async function buyAndReveal(product: Product): Promise<Card[]> {
     const { packId } = await buy(product);
     const first = await post("/api/reveal", { packId });
-    const shown = first.cards.map((card: any) => `${card.tier} ${card.amount} ${card.stock}`).join(", ");
+    const shown = first.cards.map((card: Card) => `${card.tier} ${card.amount} ${card.stock}`).join(", ");
     console.log(`Reveal  ${first.txHash} (${shown})`);
     assert.ok(product === Product.Pack ? [2, 3].includes(first.cards.length) : first.cards.length === 1);
     // The repeat finds the transaction through contract events, not memory.

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { type TestContext, test } from "node:test";
 import { Asset, Keypair } from "@stellar/stellar-sdk";
+import { type ContractPack, Product, Status } from "../../shared/contract.ts";
 import { STOCKS, formatAmount } from "../../shared/stocks.ts";
 import { createApp } from "../src/app.ts";
-import { type Chain, type Pack, Status } from "../src/chain.ts";
+import type { Chain } from "../src/chain.ts";
 import { RateLimiter } from "../src/limiter.ts";
 import { createQueue } from "../src/queue.ts";
 
@@ -17,15 +18,15 @@ const config = {
   stocks: STOCKS.map(({ code }) => new Asset(code, issuer)),
 };
 
-const pending: Pack = {
+const pending: ContractPack = {
   buyer,
-  product: 1,
+  product: Product.Pack,
   paid: 250_000_000n,
   status: Status.Pending,
   cards: [],
   bought_at: 100,
 };
-const revealed: Pack = {
+const revealed: ContractPack = {
   ...pending,
   status: Status.Revealed,
   cards: [
@@ -67,7 +68,7 @@ function fakeChain(overrides: Partial<Chain> = {}) {
     },
     ...overrides,
   };
-  return { chain, calls, setPack: (next: Pack) => (pack = next) };
+  return { chain, calls, setPack: (next: ContractPack) => (pack = next) };
 }
 
 async function start(t: TestContext, chain: Chain) {
@@ -147,7 +148,13 @@ test("reveal explains why it cannot proceed", async (t) => {
     ["bad ID", {}, "abc", 400, "invalid_pack_id"],
     ["zero ID", {}, 0, 400, "invalid_pack_id"],
     ["timed out", { latestLedger: async () => 160 }, 1, 409, "reveal_expired"],
-    ["one trustline missing", { balance: async (_, { code }) => (code === "mNVDA" ? null : 0n) }, 1, 409, "missing_trustline"],
+    [
+      "one trustline missing",
+      { balance: async (_, { code }) => (code === "mNVDA" ? null : 0n) },
+      1,
+      409,
+      "missing_trustline",
+    ],
     ["refunded", { getPack: async () => ({ ...pending, status: Status.Refunded }) }, 1, 409, "refunded"],
   ];
   for (const [name, overrides, packId, status, code] of cases) {
@@ -206,12 +213,14 @@ test("rate limiter resets after its window", () => {
 test("queue runs tasks one at a time and survives failures", async () => {
   const enqueue = createQueue();
   const log: string[] = [];
-  const task = (name: string, fails = false) => async () => {
-    log.push(`start ${name}`);
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    log.push(`end ${name}`);
-    if (fails) throw new Error(name);
-  };
+  const task =
+    (name: string, fails = false) =>
+    async () => {
+      log.push(`start ${name}`);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      log.push(`end ${name}`);
+      if (fails) throw new Error(name);
+    };
   const first = enqueue(task("a", true));
   const second = enqueue(task("b"));
   await assert.rejects(first);

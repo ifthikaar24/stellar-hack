@@ -1,4 +1,4 @@
-import { rpc } from "@stellar/stellar-sdk";
+import { type Asset, Keypair, rpc, xdr } from "@stellar/stellar-sdk";
 
 /** What the public testnet RPC server answers when it has too much to do. */
 const BUSY = -32004;
@@ -17,4 +17,16 @@ export class PatientServer extends rpc.Server {
     }
     return super._simulateTransaction(...args);
   }
+}
+
+/** Balance in units of 10^-7, or null when the account has no trustline for the asset. */
+export async function trustlineBalance(server: rpc.Server, address: string, asset: Asset): Promise<bigint | null> {
+  const key = xdr.LedgerKey.trustline(
+    new xdr.LedgerKeyTrustLine({
+      accountId: Keypair.fromPublicKey(address).xdrAccountId(),
+      asset: asset.toTrustLineXdrObject(),
+    }),
+  );
+  const [entry] = (await server.getLedgerEntries(key)).entries;
+  return entry?.val.type === "trustline" ? BigInt(entry.val.value.balance) : null;
 }

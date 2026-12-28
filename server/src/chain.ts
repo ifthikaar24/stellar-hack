@@ -2,56 +2,34 @@ import {
   Address,
   type Asset,
   Contract,
-  Keypair,
   Operation,
   contract,
   nativeToScVal,
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { PatientServer } from "../../shared/rpc.ts";
+import type { ContractInfo, ContractPack } from "../../shared/contract.ts";
+import { PatientServer, trustlineBalance } from "../../shared/rpc.ts";
 import { PASSPHRASE, submit } from "../../shared/submit.ts";
 import type { Config } from "./config.ts";
 import { createQueue } from "./queue.ts";
 
-/** Matches `Status` in the contract. */
-export const Status = { Pending: 0, Revealed: 1, Refunded: 2 } as const;
-
-/** Matches `Pack` in the contract. */
-export interface Pack {
-  buyer: string;
-  product: number;
-  paid: bigint;
-  status: number;
-  /** Empty until revealed. A slot with tier 0 holds no card. */
-  cards: { stock: number; tier: number; amount: bigint }[];
-  bought_at: number;
-}
-
-export interface Info {
-  single_price: bigint;
-  pack_price: bigint;
-  cards_available: number;
-  refund_timeout: number;
-  packs_sold: bigint;
-}
-
 interface PackContract {
-  get_pack(args: { pack_id: bigint }): Promise<contract.AssembledTransaction<contract.Result<Pack>>>;
-  info(): Promise<contract.AssembledTransaction<Info>>;
+  get_pack(args: { pack_id: bigint }): Promise<contract.AssembledTransaction<contract.Result<ContractPack>>>;
+  info(): Promise<contract.AssembledTransaction<ContractInfo>>;
 }
 
 /** Everything the API needs from the network. Tests replace it with a fake. */
 export interface Chain {
-  info(): Promise<Info>;
+  info(): Promise<ContractInfo>;
   latestLedger(): Promise<number>;
   /** Null when the pack does not exist. */
-  getPack(packId: bigint): Promise<Pack | null>;
+  getPack(packId: bigint): Promise<ContractPack | null>;
   /** Balance in units of 10^-7, or null when the account has no trustline. */
   balance(address: string, asset: Asset): Promise<bigint | null>;
-  reveal(packId: bigint): Promise<{ pack: Pack; txHash: string }>;
+  reveal(packId: bigint): Promise<{ pack: ContractPack; txHash: string }>;
   /** Null when the transaction is older than the RPC server's event history. */
-  findRevealTx(packId: bigint, pack: Pack): Promise<string | null>;
+  findRevealTx(packId: bigint, pack: ContractPack): Promise<string | null>;
   sendUsdc(to: string, amount: string): Promise<string>;
 }
 
@@ -91,21 +69,12 @@ export function connect(config: Config): Chain {
       return result.isOk() ? result.unwrap() : null;
     },
 
-    async balance(address, asset) {
-      const key = xdr.LedgerKey.trustline(
-        new xdr.LedgerKeyTrustLine({
-          accountId: Keypair.fromPublicKey(address).xdrAccountId(),
-          asset: asset.toTrustLineXdrObject(),
-        }),
-      );
-      const [entry] = (await server.getLedgerEntries(key)).entries;
-      return entry?.val.type === "trustline" ? BigInt(entry.val.value.balance) : null;
-    },
+    balance: (address, asset) => trustlineBalance(server, address, asset),
 
     async reveal(packId) {
       const operation = packContract.call("reveal", nativeToScVal(packId, { type: "u64" }));
       const result = await adminQueue(() => submit(server, [operation], [config.admin], { soroban: true }));
-      return { pack: scValToNative(result.returnValue!) as Pack, txHash: result.txHash };
+      return { pack: scValToNative(result.returnValue!) as ContractPack, txHash: result.txHash };
     },
 
     async findRevealTx(packId, pack) {

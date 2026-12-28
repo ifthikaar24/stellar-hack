@@ -9,14 +9,14 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { PatientServer } from "../../shared/rpc.ts";
+import type { ContractInfo, ContractPack, Product } from "../../shared/contract.ts";
+import { PatientServer, trustlineBalance } from "../../shared/rpc.ts";
+import { FEE } from "../../shared/submit.ts";
 import type { Config } from "./api.ts";
 import { UserError } from "./errors.ts";
-import type { Account, Pack, Product, Shop } from "./flow.ts";
+import type { Account, Pack, Shop } from "./flow.ts";
 import { sign } from "./wallet.ts";
 
-/** Inclusion fee in stroops (0.01 test XLM), enough to get in when testnet is busy. */
-const FEE = "100000";
 /** Leaves time to read and approve the transaction in the wallet. */
 const LIFETIME_SECONDS = 180;
 /** The RPC server returns at most this many ledger entries per request. */
@@ -73,26 +73,10 @@ export function createStellar(config: Config, onSigned: () => void) {
     return result;
   }
 
-  async function readEntry(key: xdr.LedgerKey) {
-    return (await server.getLedgerEntries(key)).entries[0]?.val;
-  }
-
-  async function trustlineBalance(address: string, asset: Asset): Promise<bigint | null> {
-    const entry = await readEntry(
-      xdr.LedgerKey.trustline(
-        new xdr.LedgerKeyTrustLine({
-          accountId: Keypair.fromPublicKey(address).xdrAccountId(),
-          asset: asset.toTrustLineXdrObject(),
-        }),
-      ),
-    );
-    return entry?.type === "trustline" ? BigInt(entry.value.balance) : null;
-  }
-
   return {
     async shop(): Promise<Shop> {
       const [{ result }, { sequence }] = await Promise.all([
-        server.queryContract<Omit<Shop, "ledger">>(config.contractId, "info", null, config.networkPassphrase),
+        server.queryContract<ContractInfo>(config.contractId, "info", null, config.networkPassphrase),
         server.getLatestLedger(),
       ]);
       return { ...result, ledger: sequence };
@@ -102,12 +86,12 @@ export function createStellar(config: Config, onSigned: () => void) {
       const accountKey = xdr.LedgerKey.account(
         new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrAccountId() }),
       );
-      const [account, usdcBalance, ...stockBalances] = await Promise.all([
-        readEntry(accountKey),
-        trustlineBalance(address, usdc),
-        ...stocks.map((stock) => trustlineBalance(address, stock)),
+      const [{ entries }, usdcBalance, ...stockBalances] = await Promise.all([
+        server.getLedgerEntries(accountKey),
+        trustlineBalance(server, address, usdc),
+        ...stocks.map((stock) => trustlineBalance(server, address, stock)),
       ]);
-      return { funded: account !== undefined, usdc: usdcBalance, stocks: stockBalances };
+      return { funded: entries.length > 0, usdc: usdcBalance, stocks: stockBalances };
     },
 
     /** The packs sold most recently, newest first. */
@@ -130,10 +114,10 @@ export function createStellar(config: Config, onSigned: () => void) {
       for (const { val, lastModifiedLedgerSeq } of (await server.getLedgerEntries(...keys)).entries) {
         if (val.type !== "contractData") continue;
         const [, id] = scValToNative(val.value.key) as [string, bigint];
-        const pack = scValToNative(val.value.val) as Omit<Pack, "id" | "changed_at">;
+        const pack = scValToNative(val.value.val) as ContractPack;
         packs.push({ ...pack, id, changed_at: lastModifiedLedgerSeq ?? pack.bought_at });
       }
-      return packs.sort((a, b) => Number(b.id - a.id));
+      return packs.toSorted((a, b) => Number(b.id - a.id));
     },
 
     /** The transaction that opened a pack. Null when the network no longer has its events. */
@@ -167,7 +151,11 @@ export function createStellar(config: Config, onSigned: () => void) {
     },
 
     async addTrustlines(address: string) {
-      await send(address, [usdc, ...stocks].map((asset) => Operation.changeTrust({ asset })), false);
+      await send(
+        address,
+        [usdc, ...stocks].map((asset) => Operation.changeTrust({ asset })),
+        false,
+      );
     },
 
     /** Returns the new pack's ID. */

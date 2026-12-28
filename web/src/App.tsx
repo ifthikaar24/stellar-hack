@@ -1,5 +1,6 @@
 import { MotionConfig } from "motion/react";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Status } from "../../shared/contract.ts";
 import { formatAmount } from "../../shared/stocks.ts";
 import { Collection } from "./components/Collection.tsx";
 import { Hero } from "./components/Hero.tsx";
@@ -8,7 +9,7 @@ import { PackRoom } from "./components/PackRoom.tsx";
 import { Pitch } from "./components/Pitch.tsx";
 import { Proof } from "./components/Proof.tsx";
 import { Steps } from "./components/Steps.tsx";
-import { type Pack, Status, shortAddress } from "./flow.ts";
+import { type Pack, shortAddress } from "./flow.ts";
 import { PATHS, type Page, usePage } from "./pages.ts";
 import { useShop } from "./useShop.ts";
 import { disconnect } from "./wallet.ts";
@@ -70,7 +71,9 @@ export function App() {
         {address && (
           <div className="wallet">
             {account?.usdc != null && <span>{formatAmount(account.usdc)} mUSDC</span>}
-            <span className="wide-only" title={address}>{shortAddress(address)}</span>
+            <span className="wide-only" title={address}>
+              {shortAddress(address)}
+            </span>
             <button type="button" className="text-button" onClick={() => void disconnect()}>
               Disconnect
             </button>

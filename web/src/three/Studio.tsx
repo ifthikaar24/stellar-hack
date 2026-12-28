@@ -1,6 +1,16 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useInView } from "motion/react";
-import { type ReactNode, Suspense, createContext, use, useContext, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  Suspense,
+  createContext,
+  use,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import {
   BackSide,
   BoxGeometry,
@@ -95,8 +105,10 @@ function Warm({ children, contents, onReady }: { children: ReactNode; contents?:
   const [ready, setReady] = useState(false);
   const group = useRef<Group>(null);
   const first = useRef(true);
-  const done = useRef(onReady);
-  done.current = onReady;
+  const finish = useEffectEvent(() => {
+    setReady(true);
+    onReady?.();
+  });
   useEffect(() => {
     let stale = false;
     void (async () => {
@@ -122,8 +134,7 @@ function Warm({ children, contents, onReady }: { children: ReactNode; contents?:
         first.current = false;
         drawOnce(gl, scene, camera);
       }
-      setReady(true);
-      done.current?.();
+      finish();
     })();
     return () => {
       stale = true;
@@ -131,7 +142,9 @@ function Warm({ children, contents, onReady }: { children: ReactNode; contents?:
   }, [gl, scene, camera, contents]);
   return (
     <IsReady value={ready}>
-      <group ref={group} visible={ready}>{children}</group>
+      <group ref={group} visible={ready}>
+        {children}
+      </group>
     </IsReady>
   );
 }

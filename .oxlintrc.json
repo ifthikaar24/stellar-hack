@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    // The shop loads from the network in an effect, and the state is set when the answer arrives.
+    "react/set-state-in-effect": "off"
+  },
+  "overrides": [
+    {
+      // Three.js objects are meant to be changed in place.
+      "files": ["web/src/three/**"],
+      "rules": { "react/immutability": "off" }
+    }
+  ],
+  "ignorePatterns": ["dist", "target"]
+}

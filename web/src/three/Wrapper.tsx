@@ -1,7 +1,7 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { DoubleSide, type Group, MeshPhysicalMaterial } from "three";
+import type { Product } from "../../../shared/contract.ts";
 import { FOIL, wrapperPrint } from "../art/print.ts";
-import type { Product } from "../flow.ts";
 import { PACK_HEIGHT, PACK_WIDTH, type Side, createSheet, shapeSheet } from "./foil.ts";
 import { textureOf } from "./print.ts";
 
@@ -62,11 +62,24 @@ export function Wrapper({ product, open = false, ref }: Props) {
         <planeGeometry args={[PACK_WIDTH, PACK_HEIGHT]} />
       </mesh>
       {body.map(({ geometry, side }) => (
-        <mesh key={side} geometry={geometry} material={side === 1 ? front : back} castShadow frustumCulled={false} raycast={untouchable} />
+        <mesh
+          key={side}
+          geometry={geometry}
+          material={side === 1 ? front : back}
+          castShadow
+          frustumCulled={false}
+          raycast={untouchable}
+        />
       ))}
       <group ref={strip} visible={!open}>
         {top.map(({ geometry, side }) => (
-          <mesh key={side} geometry={geometry} material={side === 1 ? front : back} frustumCulled={false} raycast={untouchable} />
+          <mesh
+            key={side}
+            geometry={geometry}
+            material={side === 1 ? front : back}
+            frustumCulled={false}
+            raycast={untouchable}
+          />
         ))}
       </group>
     </>

@@ -1,7 +1,7 @@
 import { useReducedMotion } from "motion/react";
-import { type Ref, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Ref, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Product } from "../../../shared/contract.ts";
 import type { CardData } from "../art/print.ts";
-import { Product } from "../flow.ts";
 import { sampleCards } from "../sample.ts";
 import type { ShopState } from "../useShop.ts";
 import { Counter } from "./Counter.tsx";
@@ -33,7 +33,13 @@ export function PackRoom({ state, wait, onReady, ref }: Props) {
   /** Goes up after every sample, so a fresh pack drops in. */
   const [round, setRound] = useState(0);
   /** Drawn before the tap, so its cards are ready to show without a stutter. */
-  const sample = useMemo<CardData[]>(() => sampleCards(product), [product, round]);
+  const [sample, setSample] = useState<CardData[]>(() => sampleCards(product));
+
+  function choose(next: Product) {
+    if (next === product) return;
+    setProduct(next);
+    setSample(sampleCards(next));
+  }
 
   const packId = opening?.packId;
   useEffect(() => {
@@ -56,6 +62,7 @@ export function PackRoom({ state, wait, onReady, ref }: Props) {
     setRipped(false);
     setSettled(false);
     setRound((n) => n + 1);
+    setSample(sampleCards(product));
     if (opening) state.closePack();
   }
 
@@ -81,7 +88,7 @@ export function PackRoom({ state, wait, onReady, ref }: Props) {
             <PackScene
               id={opening ? `pack-${opening.packId}` : `shop-${product}-${round}`}
               product={shown}
-              onOther={opening ? undefined : () => setProduct(product === Product.Pack ? Product.Single : Product.Pack)}
+              onOther={opening ? undefined : () => choose(product === Product.Pack ? Product.Single : Product.Pack)}
               cards={cards}
               ripped={ripped}
               waiting={waiting}
@@ -93,7 +100,13 @@ export function PackRoom({ state, wait, onReady, ref }: Props) {
           )}
         </Scene>
         {!ripped && (
-          <button type="button" className="stage-tap" aria-label={label} onClick={() => setRipped(true)} disabled={Boolean(opening) && !ready} />
+          <button
+            type="button"
+            className="stage-tap"
+            aria-label={label}
+            onClick={() => setRipped(true)}
+            disabled={Boolean(opening) && !ready}
+          />
         )}
       </div>
 
@@ -109,7 +122,11 @@ export function PackRoom({ state, wait, onReady, ref }: Props) {
                 <p role="alert">{opening.error}</p>
                 <p>Your payment is safe. If the pack cannot be opened within about 5 minutes, you can refund it.</p>
                 <div className="row">
-                  <button type="button" className="key" onClick={() => void state.reveal(opening.packId, opening.product)}>
+                  <button
+                    type="button"
+                    className="key"
+                    onClick={() => void state.reveal(opening.packId, opening.product)}
+                  >
                     Try again
                   </button>
                   <button type="button" className="text-button" onClick={state.closePack}>
@@ -126,7 +143,7 @@ export function PackRoom({ state, wait, onReady, ref }: Props) {
                 {state.error}
               </p>
             )}
-            <Counter state={state} product={product} onProduct={setProduct} />
+            <Counter state={state} product={product} onProduct={choose} />
           </>
         )}
       </div>
@@ -135,7 +152,15 @@ export function PackRoom({ state, wait, onReady, ref }: Props) {
 }
 
 /** Stands in for the 3D stage in browsers without WebGL. */
-function FlatStage({ product, cards, onSettled }: { product: Product; cards: CardData[] | null; onSettled: () => void }) {
+function FlatStage({
+  product,
+  cards,
+  onSettled,
+}: {
+  product: Product;
+  cards: CardData[] | null;
+  onSettled: () => void;
+}) {
   useEffect(() => {
     if (cards) onSettled();
   }, [cards, onSettled]);

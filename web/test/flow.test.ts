@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STOCKS, TIERS } from "../../shared/stocks.ts";
-import { type Account, type Pack, Product, type Shop, Status, amountFor, latestPulls, nextStep, ownedCards, packAction, timeAgo } from "../src/flow.ts";
+import { Product, Status } from "../../shared/contract.ts";
+import {
+  type Account,
+  type Pack,
+  type Shop,
+  amountFor,
+  latestPulls,
+  nextStep,
+  ownedCards,
+  packAction,
+  timeAgo,
+} from "../src/flow.ts";
 import { pageAt } from "../src/pages.ts";
 import { sampleCards } from "../src/sample.ts";
 
@@ -59,7 +70,10 @@ test("latest pulls are opened packs, the last opened first", () => {
     { ...opened, id: 4n, changed_at: 120 },
     { ...opened, id: 5n, changed_at: 130 },
   ];
-  assert.deepEqual(latestPulls(packs, 2).map(({ id }) => id), [5n, 1n]);
+  assert.deepEqual(
+    latestPulls(packs, 2).map(({ id }) => id),
+    [5n, 1n],
+  );
 });
 
 test("time is estimated from ledgers", () => {
@@ -78,11 +92,20 @@ test("owned cards come from opened packs, the best tier first", () => {
     { ...pack, id: 1n, status: Status.Revealed, cards: [card(4), card(1), card(1)] },
   ];
   const owned = ownedCards(packs).map(({ pack, tier }) => [Number(pack.id), tier]);
-  assert.deepEqual(owned, [[1, 4], [2, 3], [2, 1], [1, 1], [1, 1]]);
+  assert.deepEqual(owned, [
+    [1, 4],
+    [2, 3],
+    [2, 1],
+    [1, 1],
+    [1, 1],
+  ]);
 });
 
 test("the odds match the stated averages", () => {
-  assert.equal(TIERS.reduce((sum, tier) => sum + tier.odds, 0), 100);
+  assert.equal(
+    TIERS.reduce((sum, tier) => sum + tier.odds, 0),
+    100,
+  );
   const average = TIERS.reduce((sum, tier) => sum + tier.odds * tier.value, 0) / 100;
   assert.equal(average, 7.9);
   assert.equal(average * 2.5, 19.75);

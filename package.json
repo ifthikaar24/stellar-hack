@@ -15,7 +15,11 @@
     "test:web": "node scripts/web-e2e.ts",
     "test:contract": "cargo test --lib",
     "build:contract": "stellar contract build --out-dir wasm",
-    "typecheck": "tsc --noEmit && npm run typecheck -w web"
+    "typecheck": "tsc --noEmit && npm run typecheck -w web",
+    "lint": "oxlint --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build -w web"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
@@ -23,8 +27,11 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "concurrently": "^10.1.0",
+    "oxlint": "^1.100.0",
     "playwright-core": "^1.66.1",
-    "typescript": "^7.1.2"
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "overrides": {
     "axios": "^1.23.0"
