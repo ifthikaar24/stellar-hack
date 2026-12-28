@@ -113,8 +113,14 @@ try {
   await button("Back to the shop").click();
   console.log("Sample: opens without a wallet, by keyboard");
 
+  await button("Collection").click();
+  await page.getByText("Connect your wallet to see the cards").waitFor();
   await button("Connect wallet").click();
   await page.getByText("Varial", { exact: true }).click();
+  await page.getByText("No cards yet").waitFor();
+  await shoot("collection-empty");
+  console.log("Collection: connects a wallet, and starts empty");
+  await button("Go to the shop").click();
   await button("Get test XLM").click();
   await button("Accept the test assets").waitFor();
   declineNext = true;

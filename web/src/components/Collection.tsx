@@ -3,6 +3,8 @@ import { useState } from "react";
 import { STOCKS, TIERS, formatAmount } from "../../../shared/stocks.ts";
 import { type Pack, Product, Status, nameOf, ownedCards, packAction } from "../flow.ts";
 import type { ShopState } from "../useShop.ts";
+import { connect } from "../wallet.ts";
+import { CardFan } from "./CardFan.tsx";
 import { EXPLORER, ProofLink } from "./Proof.tsx";
 import { TiltCard } from "./StockCard.tsx";
 
@@ -19,8 +21,29 @@ export function Collection({ state, onOpen, onShop }: Props) {
   /** Null shows every tier. */
   const [chosen, setChosen] = useState<number | null>(null);
   const { address, account, myPacks: packs, shop, busy } = state;
-  if (!address) return <p className="empty">Connect your wallet in the shop to see your collection.</p>;
-  if (!account || !shop) return <p className="empty">Reading your collection…</p>;
+  if (!address || !account || !shop) {
+    return (
+      <section className="collection collection-start">
+        <CardFan />
+        <h1>Your collection</h1>
+        {address ? (
+          <p role="status">{state.loadError ? "Your collection could not be loaded." : "Reading your collection…"}</p>
+        ) : (
+          <>
+            <p>Connect your wallet to see the cards you have pulled and what they are worth.</p>
+            <button
+              type="button"
+              className="key key-main"
+              disabled={busy !== null}
+              onClick={() => void state.run("Connecting…", connect)}
+            >
+              {busy ?? "Connect wallet"}
+            </button>
+          </>
+        )}
+      </section>
+    );
+  }
 
   const worth = STOCKS.reduce((sum, { price }, index) => sum + (account.stocks[index] ?? 0n) * BigInt(price), 0n);
   const pending = packs.filter((pack) => pack.status === Status.Pending);
@@ -78,6 +101,7 @@ export function Collection({ state, onOpen, onShop }: Props) {
       <h2>Your cards</h2>
       {cards.length === 0 ? (
         <div className="empty">
+          <CardFan />
           <p>No cards yet. Open a pack and its cards land here.</p>
           <button type="button" className="key" onClick={onShop}>
             Go to the shop

@@ -96,6 +96,7 @@ This replaces the look and the CSS 3D of part 4b.
 - The odds section shows 3D cards that turn over when another tier is picked.
 - The hero cards come forward and turn when the pointer is near, and the pack follows it. Clicking the pack goes to the pack section.
 - Collection: counts per tier that also filter, the best cards first, and the worth of each balance.
+- Collection without a wallet, while loading or without cards: a fan of face-down cards and the button for the next step.
 - Proof page, in the menu beside Shop and Collection: the ten latest pulls, read by the browser from the Stellar network, each with a link to its transaction on stellar.expert. Every card in the collection has the same link.
 - Wrapper print with clean layered waves at 1536 by 2388 pixels, a finer foil shape with exact normals, and a glossy finish.
 - Smooth motion: scenes load one after another, everything is sent to the graphics chip before it is shown, ribbons bend in a shader, and sharpness drops on computers that cannot keep up.

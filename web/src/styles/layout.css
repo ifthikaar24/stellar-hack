@@ -628,17 +628,51 @@ tbody .is-chosen:hover > * {
   color: var(--ink-soft);
 }
 
+/* Before a wallet is connected, and while its cards are loading. */
+.collection-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  padding-block: 7rem 4rem;
+  text-align: center;
+}
+
+.collection-start p {
+  max-width: 28rem;
+  margin: 0.875rem 0 1.75rem;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.fan {
+  --w: clamp(112px, 13vw, 160px);
+  display: grid;
+  justify-items: center;
+  width: calc(var(--w) * 2.4);
+  max-width: 100%;
+  padding: 1rem 0 3.25rem;
+}
+
+.fan img {
+  /* Keeps the order of the markup. Otherwise rotated cards cover the straight one. */
+  position: relative;
+  grid-area: 1 / 1;
+  width: var(--w);
+  aspect-ratio: 1 / 1.42;
+  border-radius: calc(var(--w) * 0.075);
+  box-shadow: 0 calc(var(--w) * 0.08) calc(var(--w) * 0.16) rgb(84 48 84 / 0.22);
+}
+
 .empty {
+  display: grid;
+  justify-items: center;
   padding: 0.5rem 0;
+  text-align: center;
 }
 
 .empty .key {
   margin-top: 1.25rem;
-}
-
-main > .empty {
-  min-height: 90vh;
-  padding: 9rem var(--gutter);
 }
 
 @media (max-width: 1080px) {
