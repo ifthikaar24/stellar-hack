@@ -15,7 +15,7 @@ export function Hero({ onStart, onReady }: { onStart: () => void; onReady: () =>
       </Scene>
       <div className="hero-text">
         <h1>
-          <span>Rip a pack.</span> <span>Pull stock.</span>
+          <span>Rip a pack.</span> <span>Pull a stock.</span>
         </h1>
         <p>
           Every card holds a small piece of mock Tesla, Apple or Nvidia stock. Open one and it lands in your Stellar

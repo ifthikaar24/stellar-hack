@@ -5,6 +5,7 @@ import { Product } from "../flow.ts";
 import { sampleCards } from "../sample.ts";
 import type { ShopState } from "../useShop.ts";
 import { Counter } from "./Counter.tsx";
+import { EXPLORER } from "./Proof.tsx";
 import { Scene } from "./Scene.tsx";
 import { TiltCard } from "./StockCard.tsx";
 
@@ -170,7 +171,7 @@ function Result({ cards, opening, onDone }: ResultProps) {
           {opening ? "Done" : "Back to the shop"}
         </button>
         {txHash && (
-          <a href={`https://stellar.expert/explorer/testnet/tx/${txHash}`} target="_blank" rel="noreferrer">
+          <a href={`${EXPLORER}/tx/${txHash}`} target="_blank" rel="noreferrer">
             View the transaction
           </a>
         )}

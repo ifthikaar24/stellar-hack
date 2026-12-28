@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { STOCKS, TIERS, formatAmount } from "../../../shared/stocks.ts";
-import { type Pack, Product, Status, ownedCards, packAction } from "../flow.ts";
+import { type Pack, Product, Status, nameOf, ownedCards, packAction } from "../flow.ts";
 import type { ShopState } from "../useShop.ts";
+import { EXPLORER, ProofLink } from "./Proof.tsx";
 import { TiltCard } from "./StockCard.tsx";
 
 interface Props {
@@ -14,12 +15,10 @@ interface Props {
 /** Tier numbers as the contract stores them, the best first. */
 const BEST_FIRST = TIERS.map((tier, index) => ({ ...tier, number: index + 1 })).reverse();
 
-const nameOf = (pack: Pack) => `${pack.product === Product.Single ? "Single" : "Pack"} ${pack.id}`;
-
 export function Collection({ state, onOpen, onShop }: Props) {
   /** Null shows every tier. */
   const [chosen, setChosen] = useState<number | null>(null);
-  const { address, account, packs, shop, busy } = state;
+  const { address, account, myPacks: packs, shop, busy } = state;
   if (!address) return <p className="empty">Connect your wallet in the shop to see your collection.</p>;
   if (!account || !shop) return <p className="empty">Reading your collection…</p>;
 
@@ -34,7 +33,7 @@ export function Collection({ state, onOpen, onShop }: Props) {
       <h1>Your collection</h1>
       <p className="collection-worth">
         Worth {formatAmount(worth)} mUSDC at the demo prices.{" "}
-        <a href={`https://stellar.expert/explorer/testnet/account/${address}`} target="_blank" rel="noreferrer">
+        <a href={`${EXPLORER}/account/${address}`} target="_blank" rel="noreferrer">
           View your account
         </a>
       </p>
@@ -122,6 +121,7 @@ export function Collection({ state, onOpen, onShop }: Props) {
                 >
                   <TiltCard stock={STOCKS[stock].code} tier={TIERS[tier - 1].name} amount={formatAmount(amount)} />
                   <span>{nameOf(pack)}</span>
+                  <ProofLink pack={pack} findRevealTx={state.findRevealTx} />
                 </motion.li>
               ))}
             </AnimatePresence>

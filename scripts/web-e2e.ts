@@ -82,6 +82,7 @@ try {
   /** What every card opened so far should add up to, per asset. */
   const totals = new Map<string, bigint>();
   let opened = 0;
+  const revealLinks: string[] = [];
 
   /** Tap the pack on the stage and add up what the page says was in it. */
   async function openPack(sizes: number[]) {
@@ -98,6 +99,7 @@ try {
     }
     const link = await page.getByRole("link", { name: "View the transaction" }).getAttribute("href");
     assert.match(link!, /\/tx\/[0-9a-f]{64}$/);
+    revealLinks.push(link!);
     await shoot(`opened-${cards.length}`);
     assert.ok(await button("Done").evaluate((element) => element === document.activeElement), "focus is lost");
     await page.keyboard.press("Enter");
@@ -157,6 +159,11 @@ try {
   await tiers.nth(tier).click();
   await page.waitForFunction((count) => document.querySelectorAll(".binder .card").length === count, counts[tier]);
   await shoot("collection-tier");
+  // Every card leads to the transaction that really drew it.
+  const proof = page.locator(".binder").getByRole("link", { name: "View transaction" });
+  await proof.first().waitFor();
+  const proven = await proof.first().getAttribute("href");
+  assert.ok(revealLinks.includes(proven!), `${proven} is not one of the reveals`);
   console.log("Collection: counts every card by tier, and filters by one");
 
   if (process.argv.includes("--refund")) {
@@ -173,13 +180,25 @@ try {
     console.log("Refund: 10 mUSDC returned");
   }
 
+  await button("Proof").click();
+  const latest = page.getByRole("list", { name: "Latest pulls" });
+  for (const link of revealLinks) await latest.locator(`a[href="${link}"]`).waitFor();
+  await shoot("proof");
+  console.log("Proof: the latest pulls link to the same transactions");
+
   await page.reload();
   await button("Disconnect").waitFor();
   console.log("Reload: still connected");
   await page.setViewportSize({ width: 390, height: 844 });
   await button("Buy a pack").waitFor();
   await shoot("phone");
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, "the phone layout overflows");
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const header = (await page.locator(".wallet").boundingBox())!;
+    const title = (await page.locator(".hero h1").boundingBox())!;
+    assert.ok(header.y + header.height <= title.y, `the header covers the headline at ${width} pixels`);
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, "the phone layout overflows");
   assert.deepEqual(problems, []);
   console.log("Passed");
 } catch (error) {

@@ -96,11 +96,12 @@ This replaces the look and the CSS 3D of part 4b.
 - The odds section shows 3D cards that turn over when another tier is picked.
 - The hero cards come forward and turn when the pointer is near, and the pack follows it. Clicking the pack goes to the pack section.
 - Collection: counts per tier that also filter, the best cards first, and the worth of each balance.
+- Proof page, in the menu beside Shop and Collection: the ten latest pulls, read by the browser from the Stellar network, each with a link to its transaction on stellar.expert. Every card in the collection has the same link.
 - Wrapper print with clean layered waves at 1536 by 2388 pixels, a finer foil shape with exact normals, and a glossy finish.
 - Smooth motion: scenes load one after another, everything is sent to the graphics chip before it is shown, ribbons bend in a shader, and sharpness drops on computers that cannot keep up.
 - Scenes load after the page and stop drawing off screen. With reduced motion, results show at once. Without WebGL, flat cards are shown.
 
-Verified: 13 server tests, 7 web tests, types and the build pass. `npm run test:web -- --refund` passed on testnet with the new pages, including a refund. Layout checked at 390, 820, 1280 and 1920 pixels, with reduced motion, and without WebGL. Not yet tested: a real wallet extension.
+Verified: 13 server tests, 9 web tests, types and the build pass. `npm run test:web -- --refund` passed on testnet with the new pages, including a refund. Layout checked at 390, 820, 1280 and 1920 pixels, with reduced motion, and without WebGL. Not yet tested: a real wallet extension.
 
 ## Decisions
 
@@ -120,7 +121,7 @@ Verified: 13 server tests, 7 web tests, types and the build pass. `npm run test:
 - The contract has no withdraw function. mUSDC it collects stays there, which keeps refunds covered.
 - Faucet rate limits are kept in memory, so they reset when the server restarts.
 - Reveals are sent one at a time from the admin account, about 5 seconds each.
-- RPC servers keep only recent events, so an old pack's reveal may come back without its transaction hash.
+- RPC servers keep about 7 days of events. After that, the proof links open the ledger that contains the reveal instead of its transaction.
 - `npm audit` reports vulnerabilities in packages the wallet kit installs, mostly for wallets we do not load.
 - The collection shows a user's packs among the 200 most recently sold.
 

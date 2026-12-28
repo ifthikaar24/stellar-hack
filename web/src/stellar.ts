@@ -33,6 +33,9 @@ export function createStellar(config: Config, onSigned: () => void) {
   const usdc = new Asset(config.usdc.code, config.usdc.issuer);
   const stocks = config.stocks.map(({ code, issuer }) => new Asset(code, issuer));
 
+  const revealTxs = new Map<bigint, string>();
+  let lookups: Promise<unknown> = Promise.resolve();
+
   async function send(address: string, operations: ChainOperation[], soroban: boolean) {
     const builder = new TransactionBuilder(await server.getAccount(address), {
       fee: FEE,
@@ -107,8 +110,8 @@ export function createStellar(config: Config, onSigned: () => void) {
       return { funded: account !== undefined, usdc: usdcBalance, stocks: stockBalances };
     },
 
-    /** The address's packs among the most recent sold, newest first. */
-    async packs(address: string, packsSold: bigint): Promise<Pack[]> {
+    /** The packs sold most recently, newest first. */
+    async packs(packsSold: bigint): Promise<Pack[]> {
       const oldest = packsSold > MAX_ENTRIES ? packsSold - BigInt(MAX_ENTRIES) + 1n : 1n;
       const keys: xdr.LedgerKey[] = [];
       for (let id = packsSold; id >= oldest; id--) {
@@ -124,13 +127,39 @@ export function createStellar(config: Config, onSigned: () => void) {
       }
       if (keys.length === 0) return [];
       const packs: Pack[] = [];
-      for (const { val } of (await server.getLedgerEntries(...keys)).entries) {
+      for (const { val, lastModifiedLedgerSeq } of (await server.getLedgerEntries(...keys)).entries) {
         if (val.type !== "contractData") continue;
         const [, id] = scValToNative(val.value.key) as [string, bigint];
-        const pack = scValToNative(val.value.val) as Omit<Pack, "id">;
-        if (pack.buyer === address) packs.push({ ...pack, id });
+        const pack = scValToNative(val.value.val) as Omit<Pack, "id" | "changed_at">;
+        packs.push({ ...pack, id, changed_at: lastModifiedLedgerSeq ?? pack.bought_at });
       }
       return packs.sort((a, b) => Number(b.id - a.id));
+    },
+
+    /** The transaction that opened a pack. Null when the network no longer has its events. */
+    findRevealTx(packId: bigint, ledger: number): Promise<string | null> {
+      const known = revealTxs.get(packId);
+      if (known) return Promise.resolve(known);
+      // One at a time, because the public RPC server limits requests.
+      const lookup = lookups.then(async () => {
+        const { events } = await server.getEvents({
+          startLedger: ledger,
+          endLedger: ledger + 1,
+          filters: [
+            {
+              type: "contract",
+              contractIds: [config.contractId],
+              topics: [[xdr.ScVal.scvSymbol("revealed").toXdr("base64"), "*"]],
+            },
+          ],
+        });
+        const txHash = events.find((event) => scValToNative(event.value).pack_id === packId)?.txHash ?? null;
+        if (txHash) revealTxs.set(packId, txHash);
+        return txHash;
+      });
+      const settled = lookup.catch(() => null);
+      lookups = settled;
+      return settled;
     },
 
     async fund(address: string) {

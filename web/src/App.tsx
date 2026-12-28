@@ -5,6 +5,7 @@ import { Collection } from "./components/Collection.tsx";
 import { Hero } from "./components/Hero.tsx";
 import { Odds } from "./components/Odds.tsx";
 import { PackRoom } from "./components/PackRoom.tsx";
+import { Proof } from "./components/Proof.tsx";
 import { Steps } from "./components/Steps.tsx";
 import { type Pack, Status, shortAddress } from "./flow.ts";
 import { useShop } from "./useShop.ts";
@@ -13,13 +14,13 @@ import { disconnect } from "./wallet.ts";
 /** The hero cards spread out first. The next scene loads after that. */
 const INTRO_MS = 1800;
 
-type Page = "shop" | "collection";
+type Page = "shop" | "collection" | "proof";
 
 export function App() {
   const state = useShop();
   const [page, setPage] = useState<Page>("shop");
-  const { address, account, opening, packs } = state;
-  const waiting = packs.filter((pack) => pack.status === Status.Pending && pack.id !== opening?.packId).length;
+  const { address, account, opening, myPacks } = state;
+  const waiting = myPacks.filter((pack) => pack.status === Status.Pending && pack.id !== opening?.packId).length;
 
   /** How many 3D scenes are ready. They load one after another, so the page never freezes. */
   const [scenes, setScenes] = useState(0);
@@ -51,7 +52,17 @@ export function App() {
             Shop
           </button>
           <button type="button" aria-current={page === "collection" ? "page" : undefined} onClick={() => go("collection")}>
-            Collection{waiting > 0 && ` (${waiting} to open)`}
+            Collection
+            {waiting > 0 && (
+              <>
+                {" "}
+                ({waiting}
+                <span className="wide-only"> to open</span>)
+              </>
+            )}
+          </button>
+          <button type="button" aria-current={page === "proof" ? "page" : undefined} onClick={() => go("proof")}>
+            Proof
           </button>
         </nav>
         {address && (
@@ -79,7 +90,9 @@ export function App() {
             {state.error}
           </p>
         )}
-        {page === "shop" ? (
+        {page === "proof" && <Proof state={state} />}
+        {page === "collection" && <Collection state={state} onOpen={openPack} onShop={() => go("shop")} />}
+        {page === "shop" && (
           <>
             <Hero
               onStart={() => packRoom.current?.scrollIntoView({ behavior: "smooth" })}
@@ -89,8 +102,6 @@ export function App() {
             <Odds wait={scenes < 2} />
             <Steps />
           </>
-        ) : (
-          <Collection state={state} onOpen={openPack} onShop={() => go("shop")} />
         )}
       </main>
 

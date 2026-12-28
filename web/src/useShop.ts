@@ -20,7 +20,9 @@ export function useShop() {
   const [address, setAddress] = useState<string | null>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  /** Everyone's recent packs, newest first. */
   const [packs, setPacks] = useState<Pack[]>([]);
+  const [contractId, setContractId] = useState<string | null>(null);
   const [opening, setOpening] = useState<Opening | null>(null);
   /** What the app is waiting for, shown on the main button. */
   const [busy, setBusy] = useState<string | null>(null);
@@ -32,20 +34,22 @@ export function useShop() {
 
   const refresh = useCallback(async () => {
     try {
-      stellar.current ??= createStellar(await fetchConfig(), () => setBusy("Confirming on Stellar…"));
+      if (!stellar.current) {
+        const config = await fetchConfig();
+        stellar.current = createStellar(config, () => setBusy("Confirming on Stellar…"));
+        setContractId(config.contractId);
+      }
       const chain = stellar.current;
       const nextShop = await chain.shop();
       setShop(nextShop);
-      if (address) {
-        const [nextAccount, nextPacks] = await Promise.all([
-          chain.account(address),
-          chain.packs(address, nextShop.packs_sold),
-        ]);
-        // Ignore the answer if the user switched wallets meanwhile.
-        if (current.current !== address) return;
-        setAccount(nextAccount);
-        setPacks(nextPacks);
-      }
+      const [nextAccount, nextPacks] = await Promise.all([
+        address ? chain.account(address) : null,
+        chain.packs(nextShop.packs_sold),
+      ]);
+      // Ignore the answer if the user switched wallets meanwhile.
+      if (current.current !== address) return;
+      setAccount(nextAccount);
+      setPacks(nextPacks);
       setLoadError(null);
     } catch (cause) {
       setLoadError(messageOf(cause));
@@ -59,7 +63,6 @@ export function useShop() {
         current.current = next;
         setAddress(next);
         setAccount(null);
-        setPacks([]);
         setOpening(null);
         setError(null);
       }),
@@ -100,11 +103,19 @@ export function useShop() {
     void refresh();
   }
 
+  const findRevealTx = useCallback(
+    async (packId: bigint, ledger: number) => (await stellar.current?.findRevealTx(packId, ledger)) ?? null,
+    [],
+  );
+
   return {
     address,
+    contractId,
     shop,
     account,
     packs,
+    myPacks: packs.filter((pack) => pack.buyer === address),
+    findRevealTx,
     opening,
     busy,
     error,

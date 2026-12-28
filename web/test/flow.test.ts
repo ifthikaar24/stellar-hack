@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STOCKS, TIERS } from "../../shared/stocks.ts";
-import { type Account, type Pack, Product, type Shop, Status, amountFor, nextStep, ownedCards, packAction } from "../src/flow.ts";
+import { type Account, type Pack, Product, type Shop, Status, amountFor, latestPulls, nextStep, ownedCards, packAction, timeAgo } from "../src/flow.ts";
 import { sampleCards } from "../src/sample.ts";
 
 const shop: Shop = {
@@ -21,6 +21,7 @@ const pack: Pack = {
   status: Status.Pending,
   cards: [],
   bought_at: 100,
+  changed_at: 100,
 };
 const { Single } = Product;
 
@@ -46,6 +47,26 @@ test("a pending pack opens before the timeout and refunds from it onward", () =>
   assert.equal(packAction(pack, { ...shop, ledger: 160 }), "refund");
   assert.equal(packAction({ ...pack, status: Status.Revealed }, shop), null);
   assert.equal(packAction({ ...pack, status: Status.Refunded }, shop), null);
+});
+
+test("latest pulls are opened packs, the last opened first", () => {
+  const opened = { ...pack, status: Status.Revealed };
+  const packs: Pack[] = [
+    { ...opened, id: 1n, changed_at: 130 },
+    { ...pack, id: 2n, changed_at: 140 },
+    { ...pack, id: 3n, status: Status.Refunded, changed_at: 150 },
+    { ...opened, id: 4n, changed_at: 120 },
+    { ...opened, id: 5n, changed_at: 130 },
+  ];
+  assert.deepEqual(latestPulls(packs, 2).map(({ id }) => id), [5n, 1n]);
+});
+
+test("time is estimated from ledgers", () => {
+  assert.equal(timeAgo(3), "just now");
+  assert.equal(timeAgo(12), "about 1 minute ago");
+  assert.equal(timeAgo(719), "about 59 minutes ago");
+  assert.equal(timeAgo(1440), "about 2 hours ago");
+  assert.equal(timeAgo(17_280), "about 1 day ago");
 });
 
 test("owned cards come from opened packs, the best tier first", () => {
