@@ -90,7 +90,7 @@ export function App() {
             {state.error}
           </p>
         )}
-        {page === "proof" && <Proof state={state} />}
+        {page === "proof" && <Proof state={state} onShop={() => go("shop")} />}
         {page === "collection" && <Collection state={state} onOpen={openPack} onShop={() => go("shop")} />}
         {page === "shop" && (
           <>

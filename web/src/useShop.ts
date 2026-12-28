@@ -20,8 +20,8 @@ export function useShop() {
   const [address, setAddress] = useState<string | null>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
-  /** Everyone's recent packs, newest first. */
-  const [packs, setPacks] = useState<Pack[]>([]);
+  /** Everyone's recent packs, newest first. Null until they are loaded. */
+  const [packs, setPacks] = useState<Pack[] | null>(null);
   const [contractId, setContractId] = useState<string | null>(null);
   const [opening, setOpening] = useState<Opening | null>(null);
   /** What the app is waiting for, shown on the main button. */
@@ -114,7 +114,7 @@ export function useShop() {
     shop,
     account,
     packs,
-    myPacks: packs.filter((pack) => pack.buyer === address),
+    myPacks: (packs ?? []).filter((pack) => pack.buyer === address),
     findRevealTx,
     opening,
     busy,

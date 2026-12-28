@@ -437,6 +437,10 @@ tbody .is-chosen:hover > * {
   font-size: 0.9375rem;
 }
 
+.proof .key {
+  margin-top: 1.25rem;
+}
+
 .proof-wait {
   color: var(--ink-soft);
 }

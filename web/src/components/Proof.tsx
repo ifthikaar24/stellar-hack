@@ -9,9 +9,9 @@ export const EXPLORER = "https://stellar.expert/explorer/testnet";
 const SHOWN = 10;
 
 /** Recent pulls, each with a link to check it outside this site. */
-export function Proof({ state }: { state: ShopState }) {
-  const { shop, contractId, address } = state;
-  const pulls = latestPulls(state.packs, SHOWN);
+export function Proof({ state, onShop }: { state: ShopState; onShop: () => void }) {
+  const { shop, packs, contractId, address } = state;
+  const pulls = latestPulls(packs ?? [], SHOWN);
   return (
     <section className="proof">
       <div className="proof-text">
@@ -28,10 +28,15 @@ export function Proof({ state }: { state: ShopState }) {
           </a>
         )}
       </div>
-      {!shop ? (
-        <p>Reading the latest pulls…</p>
+      {!shop || !packs ? (
+        <p>{state.loadError ? "The latest pulls could not be loaded." : "Reading the latest pulls…"}</p>
       ) : pulls.length === 0 ? (
-        <p>No packs have been opened yet. The first one will show up here.</p>
+        <div>
+          <p>No packs have been opened yet. The first one will show up here.</p>
+          <button type="button" className="key" onClick={onShop}>
+            Go to the shop
+          </button>
+        </div>
       ) : (
         <ul className="pulls" aria-label="Latest pulls">
           {pulls.map((pack) => (
