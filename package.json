@@ -1,0 +1,25 @@
+{
+  "name": "stockpacks",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.ts",
+    "build:contract": "stellar contract build --out-dir wasm",
+    "test:contract": "cargo test --lib",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "axios": "^1.23.0"
+  }
+}

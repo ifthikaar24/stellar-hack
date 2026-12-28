@@ -8,7 +8,7 @@ The spec is in [CLAUDE.md](CLAUDE.md). Deadline: 29 Dec 2026, 20:00 UTC.
 | # | Part | Status |
 |---|---|---|
 | 1 | Pack contract and tests | Done |
-| 2 | Testnet setup and deploy script | Not started |
+| 2 | Testnet setup and deploy script | Done |
 | 3 | Server (faucet, reveal) and end-to-end script | Not started |
 | 4 | Web app | Not started |
 | 5 | README, LICENSE, fresh-clone test | Not started |
@@ -26,7 +26,21 @@ Verified: 15 unit tests pass, clippy is clean, and the WASM builds.
 Run the tests: `cargo test --lib`
 Build the contract: `stellar contract build`
 
+## Part 2: Testnet setup
+
+Built:
+- `npm run setup` (`scripts/setup.ts`) funds three new accounts, issues mUSDC and mTSLA, deploys the pack contract, stocks it with 100 mTSLA, checks it with `info()` and writes `.env`. An existing `.env` is backed up first.
+- `wasm/stockpacks.wasm`, the prebuilt contract. Rebuild it with `npm run build:contract` after any contract change.
+- `.env.example`.
+
+Verified: setup ran on testnet from this folder and from a clean copy after `npm ci`. Types check and `npm audit` is clean.
+
 ## Decisions
+
+- Setup is a Node script, not Stellar CLI commands as in the spec, so judges need only Node (22.18 or later).
+- Three accounts: the issuer key is discarded after setup, the admin only reveals, and the faucet only sends mUSDC. To restock, run setup again.
+- Transactions bid 0.01 test XLM. With the minimum fee, one expired without being included.
+- `axios` is overridden to a patched version, because the one the Stellar SDK pins has known vulnerabilities.
 
 - soroban-sdk 30 and Stellar CLI 30.1.0. Their major versions must match. Rust 1.91 or later is required.
 - On Windows without the C++ Build Tools, use the `x86_64-pc-windows-gnu` Rust toolchain.
@@ -40,4 +54,15 @@ Build the contract: `stellar contract build`
 
 ## Testnet IDs and transactions
 
-None yet.
+Deployed 28 Dec 2026 with `npm run setup`.
+
+| What | Contract ID |
+|---|---|
+| Pack contract | `CDF47TFD7BSWGD6XVKOPZN2AEWUX43RZJKLKECFKDQS4KDDR4UBG3TCT` |
+| mUSDC | `CCRMPEAUVGDSXDGXLY5XUQMXY6DFNT5GYKWYVO4NK6EKHZSMNU642AJE` |
+| mTSLA | `CBOEKBKEIZKPFCKJE5BQXMLHKOMRABQBUCL46BTF3FXOE6LLABY4SUPB` |
+
+| Transaction | Hash |
+|---|---|
+| Deploy pack contract | `291a61eba5e03a01ff920d87b97d32c7d2b75b7f6bede414925779fd29ef40dd` |
+| Stock it with mTSLA | `9667b2e37e124477bb531b2b0e6c30128c39827e4f6ce0ffbf3c9e30098cec49` |
