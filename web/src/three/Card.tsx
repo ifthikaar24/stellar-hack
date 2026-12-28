@@ -41,7 +41,7 @@ function panel(shape: Shape, width: number, height: number) {
 }
 const front = panel(rounded(0.955, 1.375, 0.052), 0.955, 1.375);
 /** Covers the metal rim too, so the back does not give the tier away. */
-const back = panel(outline, 1, CARD_HEIGHT);
+const backPanel = panel(outline, 1, CARD_HEIGHT);
 
 /** The tier is the card's metal: silver, blue, gold, then opal. */
 let metals: Record<TierName, Material> | undefined;
@@ -58,19 +58,25 @@ const metalOf = (tier: TierName) => {
 interface Props extends CardData {
   /** The ribbons standing out of the card, for animating. */
   silk?: Ref<Group>;
+  /** Starts out of sight, until an animation shows it. */
+  hidden?: boolean;
+  /** For scenes without live shadows, where the back never shows: prints the shadow instead. */
+  still?: boolean;
   ref?: Ref<Group>;
 }
 
-export function Card({ silk, ref, ...card }: Props) {
+export function Card({ silk, hidden = false, still = false, ref, ...card }: Props) {
   return (
-    <group ref={ref}>
+    <group ref={ref} visible={!hidden}>
       <mesh geometry={body} material={metalOf(card.tier)} castShadow />
       <mesh geometry={front} position-z={THICKNESS / 2 + 0.002} receiveShadow>
-        <meshPhysicalMaterial map={textureOf(cardPrint(card))} roughness={0.42} clearcoat={0.5} envMapIntensity={0.45} iridescence={card.tier === "Grail" ? 1 : 0} />
+        <meshPhysicalMaterial map={textureOf(cardPrint(card, still))} roughness={0.42} clearcoat={0.5} envMapIntensity={0.45} iridescence={card.tier === "Grail" ? 1 : 0} />
       </mesh>
-      <mesh geometry={back} position-z={-THICKNESS / 2 - 0.002} rotation-y={Math.PI}>
-        <meshPhysicalMaterial map={textureOf(cardBackPrint())} roughness={0.3} clearcoat={0.8} envMapIntensity={0.6} />
-      </mesh>
+      {!still && (
+        <mesh geometry={backPanel} position-z={-THICKNESS / 2 - 0.002} rotation-y={Math.PI}>
+          <meshPhysicalMaterial map={textureOf(cardBackPrint())} roughness={0.3} clearcoat={0.8} envMapIntensity={0.6} />
+        </mesh>
+      )}
       <group ref={silk} position={[0, 0.18, 0.012]}>
         <Silk stock={card.stock} />
       </group>

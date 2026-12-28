@@ -8,7 +8,7 @@ import { TiltCard } from "./StockCard.tsx";
 const OddsScene = lazy(() => import("../three/OddsScene.tsx"));
 
 /** The odds table doubles as the control for the cards beside it. */
-export function Odds() {
+export function Odds({ wait }: { wait: boolean }) {
   const [chosen, setChosen] = useState<TierName>("Rare");
   const still = useReducedMotion() ?? false;
   const tier = TIERS.find(({ name }) => name === chosen)!;
@@ -26,7 +26,7 @@ export function Odds() {
             </div>
           }
         >
-          <OddsScene tier={tier.name} still={still} />
+          {!wait && <OddsScene tier={tier.name} still={still} />}
         </Scene>
       </div>
       <div className="odds-table">

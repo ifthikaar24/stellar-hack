@@ -6,7 +6,7 @@ import { Product } from "../flow.ts";
 import { Burst } from "./Burst.tsx";
 import { Card } from "./Card.tsx";
 import { Breeze } from "./Silk.tsx";
-import { Studio, pointer } from "./Studio.tsx";
+import { Studio, pointer, useIsReady } from "./Studio.tsx";
 import { Wrapper, type WrapperHandle } from "./Wrapper.tsx";
 import { PACK_HEIGHT, clamp, smooth } from "./foil.ts";
 import { spot } from "./print.ts";
@@ -53,12 +53,13 @@ export interface PackSceneProps {
   /** Skips to the end of every movement. */
   still: boolean;
   onSettled: () => void;
+  onReady: () => void;
 }
 
 export default function PackScene(props: PackSceneProps) {
   const { product, onOther, ripped, still } = props;
   return (
-    <Studio>
+    <Studio contents={props.cards} onReady={props.onReady}>
       <Breeze still={still} />
       <Framing ripped={ripped} count={props.cards?.length ?? 1} still={still} />
       <Pack key={props.id} {...props} />
@@ -102,6 +103,7 @@ function Pack({ product, cards, ripped, waiting, ready, still, onSettled }: Pack
   const settled = useRef(false);
   /** Seconds since this pack arrived, and since it was tapped. */
   const age = useRef(0);
+  const isReady = useIsReady();
   const clock = useRef(0);
   const pose = useRef({ x: 0, y: 0, shake: 0, hop: 0 });
   const narrow = useThree(({ size }) => isNarrow(size.width, size.height));
@@ -120,6 +122,7 @@ function Pack({ product, cards, ripped, waiting, ready, still, onSettled }: Pack
   useFrame((_, delta) => {
     // A slow frame, such as the first, must not skip part of the show.
     const step = Math.min(delta, 0.05);
+    if (!isReady) return;
     age.current += step;
     if (ripped) clock.current += still ? 60 : step;
     const t = clock.current;
@@ -185,7 +188,7 @@ function Pack({ product, cards, ripped, waiting, ready, still, onSettled }: Pack
       const off = index - (cards.length - 1) / 2;
       const [x, y] = spread[index];
       const idle = still ? 0 : smooth(0, 0.8, t - endOf(cards.length));
-      holder.visible = t > RISE[0] - 0.3;
+      holder.visible = ripped && t > RISE[0] - 0.3;
       holder.position.set(
         MathUtils.lerp(off * 0.16 * fan, x, part),
         MathUtils.lerp(-0.16 + rise * 0.62, y, part) + Math.sin(now * 1.3 + index * 1.4) * 0.025 * idle,
@@ -204,8 +207,9 @@ function Pack({ product, cards, ripped, waiting, ready, still, onSettled }: Pack
       silk.scale.set(0.55 + 0.45 * grown, grown, grown);
     });
 
+    // Gone before the falling pack reaches the floor and passes through it.
     shadow.current!.scale.set(1 - fall * 0.2 + drop * 0.15, 1, 1);
-    (shadow.current!.material as MeshBasicMaterial).opacity = clamp(1 - drop * 0.45) * (1 - fall * 0.9);
+    (shadow.current!.material as MeshBasicMaterial).opacity = clamp(1 - drop * 0.45) * clamp(1 - fall * 6);
 
     if (ripped && cards && !settled.current && t > endOf(cards.length)) {
       settled.current = true;
@@ -217,8 +221,9 @@ function Pack({ product, cards, ripped, waiting, ready, still, onSettled }: Pack
     <>
       <group ref={pack}>
         <Wrapper ref={wrapper} product={product} />
-        <pointLight ref={light} position={[0, 1.15, 0.5]} color={GLOW[best]} intensity={0} distance={5} />
       </group>
+      {/* Always present, because adding or removing a light makes every material compile again. */}
+      <pointLight ref={light} position={[0, 1.15, 0.5]} color={GLOW[best]} intensity={0} distance={5} />
       <mesh ref={halo} position={[0, 0, -1.6]}>
         <planeGeometry args={[7, 3.6]} />
         <meshBasicMaterial
@@ -234,13 +239,14 @@ function Pack({ product, cards, ripped, waiting, ready, still, onSettled }: Pack
         <planeGeometry args={[2.1, 1]} />
         <meshBasicMaterial map={spot("84 48 84")} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      {ripped && cards && (
+      {cards && (
         <>
           <Burst start={TEAR[0] + 0.35} clock={clock} at={[0.1, 0.8, 0.3]} colors={FOIL[product].flakes} count={40} speed={2} />
           {cards.map((card, index) => (
             <group key={index}>
               <Card
                 {...card}
+                hidden
                 ref={(group) => void (holders.current[index] = group)}
                 silk={(group) => void (silks.current[index] = group)}
               />

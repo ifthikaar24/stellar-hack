@@ -81,6 +81,7 @@ try {
   const failNextReveal = () => page.route("**/api/reveal", (route) => route.abort(), { times: 1 });
   /** What every card opened so far should add up to, per asset. */
   const totals = new Map<string, bigint>();
+  let opened = 0;
 
   /** Tap the pack on the stage and add up what the page says was in it. */
   async function openPack(sizes: number[]) {
@@ -91,6 +92,7 @@ try {
     const cards = text.replace("Now in your wallet: ", "").split(", ");
     assert.ok(sizes.includes(cards.length), text);
     assert.equal(await page.locator(".stage").getAttribute("data-cards"), String(cards.length));
+    opened += cards.length;
     for (const [amount, code] of cards.map((card) => card.split(" "))) {
       totals.set(code, (totals.get(code) ?? 0n) + BigInt(Math.round(Number(amount) * 1e7)));
     }
@@ -146,7 +148,16 @@ try {
   console.log("The wallet holds exactly what the cards showed");
   await button("Collection").click();
   await page.locator(".binder .card").first().waitFor();
+  const tiers = page.getByRole("group", { name: "Show cards by tier" }).getByRole("button");
+  const counts = (await tiers.locator("strong").allInnerTexts()).map(Number);
+  assert.equal(counts[0], opened);
+  assert.equal(counts.slice(1).reduce((sum, count) => sum + count), opened, "tier counts do not add up");
   await shoot("collection");
+  const tier = counts.findIndex((count, index) => index > 0 && count > 0);
+  await tiers.nth(tier).click();
+  await page.waitForFunction((count) => document.querySelectorAll(".binder .card").length === count, counts[tier]);
+  await shoot("collection-tier");
+  console.log("Collection: counts every card by tier, and filters by one");
 
   if (process.argv.includes("--refund")) {
     await button("Shop").click();

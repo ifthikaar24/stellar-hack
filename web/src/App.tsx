@@ -10,6 +10,9 @@ import { type Pack, Status, shortAddress } from "./flow.ts";
 import { useShop } from "./useShop.ts";
 import { disconnect } from "./wallet.ts";
 
+/** The hero cards spread out first. The next scene loads after that. */
+const INTRO_MS = 1800;
+
 type Page = "shop" | "collection";
 
 export function App() {
@@ -18,6 +21,8 @@ export function App() {
   const { address, account, opening, packs } = state;
   const waiting = packs.filter((pack) => pack.status === Status.Pending && pack.id !== opening?.packId).length;
 
+  /** How many 3D scenes are ready. They load one after another, so the page never freezes. */
+  const [scenes, setScenes] = useState(0);
   const packRoom = useRef<HTMLElement>(null);
   /** Set when the shop should open at the pack instead of at the top. */
   const toPack = useRef(false);
@@ -76,13 +81,16 @@ export function App() {
         )}
         {page === "shop" ? (
           <>
-            <Hero onStart={() => packRoom.current?.scrollIntoView({ behavior: "smooth" })} />
-            <PackRoom state={state} ref={packRoom} />
-            <Odds />
+            <Hero
+              onStart={() => packRoom.current?.scrollIntoView({ behavior: "smooth" })}
+              onReady={() => setTimeout(() => setScenes((n) => Math.max(n, 1)), INTRO_MS)}
+            />
+            <PackRoom state={state} ref={packRoom} wait={scenes < 1} onReady={() => setScenes(2)} />
+            <Odds wait={scenes < 2} />
             <Steps />
           </>
         ) : (
-          <Collection state={state} onOpen={openPack} />
+          <Collection state={state} onOpen={openPack} onShop={() => go("shop")} />
         )}
       </main>
 

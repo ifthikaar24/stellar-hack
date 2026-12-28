@@ -1,23 +1,32 @@
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { STOCKS, TIERS, formatAmount } from "../../../shared/stocks.ts";
-import { type Pack, Product, Status, packAction } from "../flow.ts";
+import { type Pack, Product, Status, ownedCards, packAction } from "../flow.ts";
 import type { ShopState } from "../useShop.ts";
 import { TiltCard } from "./StockCard.tsx";
 
 interface Props {
   state: ShopState;
   onOpen: (pack: Pack) => void;
+  onShop: () => void;
 }
+
+/** Tier numbers as the contract stores them, the best first. */
+const BEST_FIRST = TIERS.map((tier, index) => ({ ...tier, number: index + 1 })).reverse();
 
 const nameOf = (pack: Pack) => `${pack.product === Product.Single ? "Single" : "Pack"} ${pack.id}`;
 
-export function Collection({ state, onOpen }: Props) {
+export function Collection({ state, onOpen, onShop }: Props) {
+  /** Null shows every tier. */
+  const [chosen, setChosen] = useState<number | null>(null);
   const { address, account, packs, shop, busy } = state;
   if (!address) return <p className="empty">Connect your wallet in the shop to see your collection.</p>;
   if (!account || !shop) return <p className="empty">Reading your collection…</p>;
 
   const worth = STOCKS.reduce((sum, { price }, index) => sum + (account.stocks[index] ?? 0n) * BigInt(price), 0n);
   const pending = packs.filter((pack) => pack.status === Status.Pending);
-  const opened = packs.filter((pack) => pack.status === Status.Revealed);
+  const cards = ownedCards(packs);
+  const shown = cards.filter((card) => chosen === null || card.tier === chosen);
   const refunded = packs.filter((pack) => pack.status === Status.Refunded);
 
   return (
@@ -30,15 +39,17 @@ export function Collection({ state, onOpen }: Props) {
         </a>
       </p>
       <dl>
-        {STOCKS.map(({ code }, index) => (
+        {STOCKS.map(({ code, price }, index) => (
           <div key={code}>
             <dt>{code}</dt>
             <dd>{formatAmount(account.stocks[index] ?? 0n)}</dd>
+            <dd>{formatAmount((account.stocks[index] ?? 0n) * BigInt(price))} mUSDC</dd>
           </div>
         ))}
         <div>
           <dt>mUSDC</dt>
           <dd>{formatAmount(account.usdc ?? 0n)}</dd>
+          <dd>To spend on packs</dd>
         </div>
       </dl>
 
@@ -66,23 +77,57 @@ export function Collection({ state, onOpen }: Props) {
       )}
 
       <h2>Your cards</h2>
-      {opened.length === 0 && <p className="empty">No cards yet. Open a pack in the shop and its cards land here.</p>}
-      <ul className="binder">
-        {opened.flatMap((pack) =>
-          pack.cards
-            .filter((card) => card.tier > 0)
-            .map((card, index) => (
-              <li key={`${pack.id}-${index}`}>
-                <TiltCard
-                  stock={STOCKS[card.stock].code}
-                  tier={TIERS[card.tier - 1].name}
-                  amount={formatAmount(card.amount)}
-                />
-                <span>{nameOf(pack)}</span>
-              </li>
-            )),
-        )}
-      </ul>
+      {cards.length === 0 ? (
+        <div className="empty">
+          <p>No cards yet. Open a pack and its cards land here.</p>
+          <button type="button" className="key" onClick={onShop}>
+            Go to the shop
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="tiers" role="group" aria-label="Show cards by tier">
+            <button type="button" aria-pressed={chosen === null} onClick={() => setChosen(null)}>
+              <strong>{cards.length}</strong>
+              <span>All cards</span>
+            </button>
+            {BEST_FIRST.map(({ name, number, value }) => {
+              const count = cards.filter((card) => card.tier === number).length;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className={`tier-${name}`}
+                  aria-pressed={chosen === number}
+                  disabled={count === 0}
+                  onClick={() => setChosen(chosen === number ? null : number)}
+                >
+                  <strong>{count}</strong>
+                  <span>{name}</span>
+                  <small>{value} mUSDC each</small>
+                </button>
+              );
+            })}
+          </div>
+          <ul className="binder">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {shown.map(({ pack, slot, stock, tier, amount }) => (
+                <motion.li
+                  key={`${pack.id}-${slot}`}
+                  layout
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <TiltCard stock={STOCKS[stock].code} tier={TIERS[tier - 1].name} amount={formatAmount(amount)} />
+                  <span>{nameOf(pack)}</span>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        </>
+      )}
       {refunded.length > 0 && <p>Refunded: {refunded.map(nameOf).join(", ")}</p>}
     </section>
   );

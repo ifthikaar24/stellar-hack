@@ -4,36 +4,16 @@ import { draw } from "../art/print.ts";
 
 const cache = new Map<HTMLCanvasElement, CanvasTexture>();
 
-export function textureOf(canvas: HTMLCanvasElement, color = true) {
+export function textureOf(canvas: HTMLCanvasElement) {
   let texture = cache.get(canvas);
   if (!texture) {
     texture = new CanvasTexture(canvas);
-    texture.anisotropy = 8;
-    if (color) texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 16;
+    texture.colorSpace = SRGBColorSpace;
     cache.set(canvas, texture);
   }
   return texture;
 }
-
-/** Ridges of the crimped ends, as a height map. */
-export const wrapperRelief = () =>
-  textureOf(
-    draw("relief", 1024, 1592, (ctx) => {
-      ctx.fillStyle = "#808080";
-      ctx.fillRect(0, 0, 1024, 1592);
-      for (const top of [0, 1592 - 104]) {
-        for (let x = 0; x < 1024; x += 16) {
-          const ridge = ctx.createLinearGradient(x, 0, x + 16, 0);
-          ridge.addColorStop(0, "#202020");
-          ridge.addColorStop(0.5, "#e8e8e8");
-          ridge.addColorStop(1, "#202020");
-          ctx.fillStyle = ridge;
-          ctx.fillRect(x, top, 16, 104);
-        }
-      }
-    }),
-    false,
-  );
 
 export const opal = () =>
   textureOf(

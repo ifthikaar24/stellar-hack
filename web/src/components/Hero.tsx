@@ -4,14 +4,14 @@ import { Scene } from "./Scene.tsx";
 
 const HeroScene = lazy(() => import("../three/HeroScene.tsx"));
 
-export function Hero({ onStart }: { onStart: () => void }) {
+export function Hero({ onStart, onReady }: { onStart: () => void; onReady: () => void }) {
   const section = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end start"] });
   const still = useReducedMotion() ?? false;
   return (
     <section className="hero" ref={section}>
       <Scene flat={null}>
-        <HeroScene scroll={scrollYProgress} still={still} />
+        <HeroScene scroll={scrollYProgress} still={still} onStart={onStart} onReady={onReady} />
       </Scene>
       <div className="hero-text">
         <h1>

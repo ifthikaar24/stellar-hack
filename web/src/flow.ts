@@ -56,6 +56,14 @@ export function packAction(pack: Pack, shop: Shop): "open" | "refund" | null {
   return shop.ledger >= pack.bought_at + shop.refund_timeout ? "refund" : "open";
 }
 
+/** Every card from opened packs, the best tier first and then the newest. */
+export function ownedCards(packs: Pack[]) {
+  return packs
+    .filter((pack) => pack.status === Status.Revealed)
+    .flatMap((pack) => pack.cards.filter((card) => card.tier > 0).map((card, slot) => ({ ...card, pack, slot })))
+    .sort((a, b) => b.tier - a.tier || Number(b.pack.id - a.pack.id) || a.slot - b.slot);
+}
+
 /** Shares worth `value` mUSDC at `price` mUSDC each. */
 export const amountFor = (value: number, price: number) => formatAmount((BigInt(value) * UNIT) / BigInt(price));
 

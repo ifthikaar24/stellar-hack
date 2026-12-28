@@ -11,7 +11,7 @@ import { clamp } from "./foil.ts";
 /** The three cards of one tier. They turn over when another tier is picked. */
 export default function OddsScene({ tier, still }: { tier: TierName; still: boolean }) {
   return (
-    <Studio>
+    <Studio contents={tier}>
       <Breeze still={still} />
       <Cards tier={tier} still={still} />
     </Studio>

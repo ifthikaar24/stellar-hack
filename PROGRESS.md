@@ -94,9 +94,13 @@ This replaces the look and the CSS 3D of part 4b.
 - Hero: headline, short description and a pack in front of a curved gallery of cards. Scrolling gathers the cards behind the pack.
 - Pack section: both products stand on the stage. A tap peels the strip off, the cards rise out, spread and flip, and their ribbons rise.
 - The odds section shows 3D cards that turn over when another tier is picked.
+- The hero cards come forward and turn when the pointer is near, and the pack follows it. Clicking the pack goes to the pack section.
+- Collection: counts per tier that also filter, the best cards first, and the worth of each balance.
+- Wrapper print with clean layered waves at 1536 by 2388 pixels, a finer foil shape with exact normals, and a glossy finish.
+- Smooth motion: scenes load one after another, everything is sent to the graphics chip before it is shown, ribbons bend in a shader, and sharpness drops on computers that cannot keep up.
 - Scenes load after the page and stop drawing off screen. With reduced motion, results show at once. Without WebGL, flat cards are shown.
 
-Verified: server and web tests, types and the build pass. `npm run test:web -- --refund` passed on testnet with the new pages, including a refund. Layout checked at 390, 820, 1280 and 1920 pixels, with reduced motion, and without WebGL. Not yet tested: a real wallet extension.
+Verified: 13 server tests, 7 web tests, types and the build pass. `npm run test:web -- --refund` passed on testnet with the new pages, including a refund. Layout checked at 390, 820, 1280 and 1920 pixels, with reduced motion, and without WebGL. Not yet tested: a real wallet extension.
 
 ## Decisions
 

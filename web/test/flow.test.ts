@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STOCKS, TIERS } from "../../shared/stocks.ts";
-import { type Account, type Pack, Product, type Shop, Status, amountFor, nextStep, packAction } from "../src/flow.ts";
+import { type Account, type Pack, Product, type Shop, Status, amountFor, nextStep, ownedCards, packAction } from "../src/flow.ts";
 import { sampleCards } from "../src/sample.ts";
 
 const shop: Shop = {
@@ -46,6 +46,17 @@ test("a pending pack opens before the timeout and refunds from it onward", () =>
   assert.equal(packAction(pack, { ...shop, ledger: 160 }), "refund");
   assert.equal(packAction({ ...pack, status: Status.Revealed }, shop), null);
   assert.equal(packAction({ ...pack, status: Status.Refunded }, shop), null);
+});
+
+test("owned cards come from opened packs, the best tier first", () => {
+  const card = (tier: number) => ({ stock: 0, tier, amount: 1n });
+  const packs: Pack[] = [
+    { ...pack, id: 3n, status: Status.Refunded },
+    { ...pack, id: 2n, status: Status.Revealed, cards: [card(1), card(3), card(0)] },
+    { ...pack, id: 1n, status: Status.Revealed, cards: [card(4), card(1), card(1)] },
+  ];
+  const owned = ownedCards(packs).map(({ pack, tier }) => [Number(pack.id), tier]);
+  assert.deepEqual(owned, [[1, 4], [2, 3], [2, 1], [1, 1], [1, 1]]);
 });
 
 test("the odds match the stated averages", () => {

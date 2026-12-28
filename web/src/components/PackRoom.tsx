@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { type Ref, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { type Ref, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CardData } from "../art/print.ts";
 import { Product } from "../flow.ts";
 import { sampleCards } from "../sample.ts";
@@ -13,23 +13,31 @@ const PackScene = lazy(() => import("../three/PackScene.tsx"));
 /** The result shows after this long even if the animation never finishes. */
 const SETTLE_LIMIT_MS = 12_000;
 
+interface Props {
+  state: ShopState;
+  /** Holds back the 3D stage while another scene is getting ready. */
+  wait: boolean;
+  onReady: () => void;
+  ref: Ref<HTMLElement>;
+}
+
 /** Choose a pack, buy it, tap it open. */
-export function PackRoom({ state, ref }: { state: ShopState; ref: Ref<HTMLElement> }) {
+export function PackRoom({ state, wait, onReady, ref }: Props) {
   const { opening } = state;
   const still = useReducedMotion() ?? false;
   const [product, setProduct] = useState<Product>(Product.Pack);
-  const [sample, setSample] = useState<CardData[] | null>(null);
   const [ripped, setRipped] = useState(false);
   /** True once every card has turned over. */
   const [settled, setSettled] = useState(false);
   /** Goes up after every sample, so a fresh pack drops in. */
   const [round, setRound] = useState(0);
+  /** Drawn before the tap, so its cards are ready to show without a stutter. */
+  const sample = useMemo<CardData[]>(() => sampleCards(product), [product, round]);
 
   const packId = opening?.packId;
   useEffect(() => {
     setRipped(false);
     setSettled(false);
-    setSample(null);
   }, [packId]);
 
   const settle = useCallback(() => setSettled(true), []);
@@ -43,15 +51,9 @@ export function PackRoom({ state, ref }: { state: ShopState; ref: Ref<HTMLElemen
   const ready = Boolean(opening && cards && !ripped);
   const waiting = Boolean(opening && !cards && !opening.error);
 
-  function tap() {
-    if (!opening) setSample(sampleCards(product));
-    setRipped(true);
-  }
-
   function finish() {
     setRipped(false);
     setSettled(false);
-    setSample(null);
     setRound((n) => n + 1);
     if (opening) state.closePack();
   }
@@ -74,20 +76,23 @@ export function PackRoom({ state, ref }: { state: ShopState; ref: Ref<HTMLElemen
 
       <div className="stage" data-cards={ripped ? cards?.length : 0}>
         <Scene flat={<FlatStage product={shown} cards={ripped ? cards : null} onSettled={settle} />}>
-          <PackScene
-            id={opening ? `pack-${opening.packId}` : `shop-${product}-${round}`}
-            product={shown}
-            onOther={opening ? undefined : () => setProduct(product === Product.Pack ? Product.Single : Product.Pack)}
-            cards={cards}
-            ripped={ripped}
-            waiting={waiting}
-            ready={ready}
-            still={still}
-            onSettled={settle}
-          />
+          {!wait && (
+            <PackScene
+              id={opening ? `pack-${opening.packId}` : `shop-${product}-${round}`}
+              product={shown}
+              onOther={opening ? undefined : () => setProduct(product === Product.Pack ? Product.Single : Product.Pack)}
+              cards={cards}
+              ripped={ripped}
+              waiting={waiting}
+              ready={ready}
+              still={still}
+              onSettled={settle}
+              onReady={onReady}
+            />
+          )}
         </Scene>
         {!ripped && (
-          <button type="button" className="stage-tap" aria-label={label} onClick={tap} disabled={Boolean(opening) && !ready} />
+          <button type="button" className="stage-tap" aria-label={label} onClick={() => setRipped(true)} disabled={Boolean(opening) && !ready} />
         )}
       </div>
 
