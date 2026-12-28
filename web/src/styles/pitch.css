@@ -1,4 +1,4 @@
-/* Pitch: full-screen slides. The light moves from dawn to night along the way. */
+/* Pitch: full-screen slides. */
 .has-slides {
   scroll-snap-type: y proximity;
 }
@@ -8,32 +8,9 @@
   align-items: center;
   min-height: 100svh;
   padding: 6.5rem max(var(--gutter), calc((100% - 72rem) / 2)) 5rem;
+  /* Starts and ends in the same colour, so one slide runs into the next. */
+  background: linear-gradient(var(--cloud), #fde0d3 50%, var(--cloud));
   scroll-snap-align: start;
-}
-
-.slide-dawn {
-  background: linear-gradient(#fdf7f3, #fde6da);
-}
-
-.slide-morning {
-  background: linear-gradient(#fde6da, var(--shell));
-}
-
-.slide-noon {
-  background: linear-gradient(#f6d9dc, var(--sky));
-}
-
-.slide-sunset {
-  background: linear-gradient(#4a2c5e, #84396a 55%, #c25c68);
-}
-
-.slide-night {
-  background: linear-gradient(#26224f, #4a2c5e);
-}
-
-.slide-sunset,
-.slide-night {
-  color: #fff;
 }
 
 .slide h1,
@@ -166,23 +143,6 @@
   margin-top: 3rem;
 }
 
-.slide-sunset .key,
-.slide-night .key {
-  background: #fff;
-  color: var(--ink);
-}
-
-.slide-sunset .key:hover:enabled,
-.slide-night .key:hover:enabled {
-  background: #ffe9dc;
-}
-
-.slide-sunset :focus-visible,
-.slide-night :focus-visible,
-.deck-controls.is-dark :focus-visible {
-  outline-color: #fff;
-}
-
 .deck-controls ol {
   position: fixed;
   right: 0.75rem;
@@ -219,10 +179,6 @@
   position: fixed;
   right: var(--gutter);
   bottom: 1.25rem;
-}
-
-.deck-controls.is-dark {
-  color: #fff;
 }
 
 @media (max-width: 760px) {

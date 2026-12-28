@@ -70,7 +70,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
   return (
     <>
       <div className="deck" ref={deck}>
-        <Slide look="dawn">
+        <Slide>
           <div className="slide-split">
             <div>
               <h1>Rip a pack. Pull a stock.</h1>
@@ -86,7 +86,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           </div>
         </Slide>
 
-        <Slide look="dawn">
+        <Slide>
           <h2>A first tokenized stock is hard to get excited about</h2>
           <ul className="slide-points">
             <Point title="It starts with a form">Which token, how much, at what price? Newcomers do not know yet.</Point>
@@ -95,7 +95,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           </ul>
         </Slide>
 
-        <Slide look="morning">
+        <Slide>
           <h2>So we made the purchase a reveal</h2>
           <ol className="slide-points slide-pictures">
             <Point title="Buy" picture={<Wrapper />}>
@@ -110,7 +110,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           </ol>
         </Slide>
 
-        <Slide look="morning">
+        <Slide>
           <h2>Four kinds of card, three stocks</h2>
           <ul className="slide-cards">
             {TIERS.map(({ name, odds, value }, index) => {
@@ -129,7 +129,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           <p>A card costs 10 mUSDC and is worth 7.9 on average. Most buyers come out behind, and the shop says so.</p>
         </Slide>
 
-        <Slide look="noon">
+        <Slide>
           <h2>Buying and drawing are two transactions</h2>
           <ol className="slide-points">
             <Point title="1. The buyer pays">
@@ -146,7 +146,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           <p>In one transaction, a buyer could cancel every bad draw. In two, the payment is made before the cards exist.</p>
         </Slide>
 
-        <Slide look="noon">
+        <Slide>
           <h2>The contract protects the buyer</h2>
           <ul className="slide-points slide-four">
             <Point title="Every pack is covered">It sells a pack only if it could pay the best card in every slot.</Point>
@@ -157,7 +157,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           <p>19 contract tests cover these rules, including both orders of reveal and refund.</p>
         </Slide>
 
-        <Slide look="sunset">
+        <Slide>
           <h2>Every pull can be checked</h2>
           <dl className="slide-numbers">
             <div>
@@ -185,7 +185,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           </div>
         </Slide>
 
-        <Slide look="sunset">
+        <Slide>
           <h2>Tokenized assets are growing fast on Stellar</h2>
           <dl className="slide-numbers">
             <div>
@@ -206,7 +206,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           </p>
         </Slide>
 
-        <Slide look="night">
+        <Slide>
           <h2>What is real, and what is next</h2>
           <ul className="slide-points">
             <Point title="Works today">Buying, drawing, payouts and refunds, all on testnet. Anyone can deploy a copy with one command.</Point>
@@ -215,7 +215,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
           </ul>
         </Slide>
 
-        <Slide look="night">
+        <Slide>
           <div className="slide-split">
             <div>
               <h2 className="slide-title">Open your first pack</h2>
@@ -234,7 +234,7 @@ export function Pitch({ state, onShop, onProof }: Props) {
         </Slide>
       </div>
 
-      <div className={`deck-controls ${current >= 6 ? "is-dark" : ""}`}>
+      <div className="deck-controls">
         <ol aria-label="Slides">
           {SLIDES.map((name, index) => (
             <li key={name}>
@@ -264,9 +264,9 @@ function Wrapper() {
   return <img className="slide-wrapper" src={picture} alt="" />;
 }
 
-function Slide({ look, children }: { look: string; children: ReactNode }) {
+function Slide({ children }: { children: ReactNode }) {
   return (
-    <section className={`slide slide-${look}`}>
+    <section className="slide">
       <div>{children}</div>
     </section>
   );
