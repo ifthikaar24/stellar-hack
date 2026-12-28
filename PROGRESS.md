@@ -13,7 +13,7 @@ The spec is in [CLAUDE.md](CLAUDE.md). Deadline: 29 Dec 2026, 20:00 UTC.
 | 4 | Web app | Done, then redesigned in part 4b |
 | 4b | Single cards, packs of 2 or 3, three stocks, 3D redesign | Done, visuals replaced in part 4c |
 | 4c | Real 3D scenes, pack opening in its own section | Done, still to be tried with a real wallet |
-| 5 | README, LICENSE, fresh-clone test | Not started |
+| 5 | README, LICENSE, fresh-clone test | Done |
 | 6 | Submission (Official Rules, public repo, DoraHacks) | Not started |
 
 ## Part 1: Pack contract
@@ -103,6 +103,15 @@ This replaces the look and the CSS 3D of part 4b.
 - Scenes load after the page and stop drawing off screen. With reduced motion, results show at once. Without WebGL, flat cards are shown.
 
 Verified: 13 server tests, 9 web tests, types and the build pass. `npm run test:web -- --refund` passed on testnet with the new pages, including a refund. Layout checked at 390, 820, 1280 and 1920 pixels, with reduced motion, and without WebGL. Not yet tested: a real wallet extension.
+
+## Part 5: README, LICENSE and fresh-clone test
+
+- `README.md` with screenshots in `docs/`, and `LICENSE` (MIT).
+- The website retries for about 5 seconds at startup, because `npm run dev` starts it a moment before the server.
+
+Verified: a fresh clone from GitHub ran `npm install`, `npm run setup` and `npm run dev` on testnet in under two minutes. In that copy, against its own contract, unit tests, `npm run e2e` and `npm run test:web` passed. The 19 contract tests pass.
+
+Not confirmed: the $5 billion figure and the submission rules, because DoraHacks refuses automated reading.
 
 ## Decisions
 

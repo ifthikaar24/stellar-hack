@@ -39,6 +39,19 @@ async function request<T>(path: string, body?: object): Promise<T> {
   return result;
 }
 
-export const fetchConfig = () => request<Config>("/api/config");
+const STARTUP_TRIES = 6;
+
+/** Tries again for a few seconds, because `npm run dev` starts the website a moment before the server. */
+export async function fetchConfig(): Promise<Config> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await request<Config>("/api/config");
+    } catch (error) {
+      if (attempt === STARTUP_TRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+}
+
 export const claimUsdc = (address: string) => request<{ amount: string; txHash: string }>("/api/faucet", { address });
 export const revealPack = (packId: string) => request<Reveal>("/api/reveal", { packId });
