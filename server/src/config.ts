@@ -1,4 +1,5 @@
 import { Asset, Keypair } from "@stellar/stellar-sdk";
+import { STOCKS } from "../../shared/stocks.ts";
 
 try {
   process.loadEnvFile(new URL("../../.env", import.meta.url));
@@ -12,12 +13,15 @@ function required(name: string): string {
   return value;
 }
 
+const issuer = required("ASSET_ISSUER");
+
 export const config = {
   port: Number(process.env.PORT ?? 3001),
   rpcUrl: required("STELLAR_RPC_URL"),
   contractId: required("PACK_CONTRACT_ID"),
-  usdc: new Asset("mUSDC", required("USDC_ISSUER")),
-  stock: new Asset("mTSLA", required("STOCK_ISSUER")),
+  usdc: new Asset("mUSDC", issuer),
+  /** In the contract's order. */
+  stocks: STOCKS.map(({ code }) => new Asset(code, issuer)),
   admin: Keypair.fromSecret(required("ADMIN_SECRET")),
   faucet: Keypair.fromSecret(required("FAUCET_SECRET")),
 };

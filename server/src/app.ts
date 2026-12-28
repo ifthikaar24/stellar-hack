@@ -1,32 +1,23 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import express, { type ErrorRequestHandler } from "express";
+import { STOCKS, type StockCode, TIERS, type TierName, UNIT, formatAmount } from "../../shared/stocks.ts";
 import { PASSPHRASE } from "../../shared/submit.ts";
 import { type Chain, type Pack, Status } from "./chain.ts";
 import type { Config } from "./config.ts";
 import { ApiError } from "./errors.ts";
 import { RateLimiter } from "./limiter.ts";
 
-const UNIT = 10_000_000n;
 const FAUCET_AMOUNT = 100n;
 const MINUTE = 60_000;
-/** Indexed by the contract's `Tier` values. */
-const TIERS = ["None", "Dust", "Common", "Rare", "Grail"];
 const MAX_U64 = 2n ** 64n - 1n;
 
-export type PublicConfig = Pick<Config, "rpcUrl" | "contractId" | "usdc" | "stock">;
+export type PublicConfig = Pick<Config, "rpcUrl" | "contractId" | "usdc" | "stocks">;
 
 interface Reveal {
   packId: string;
-  tier: string;
-  /** mTSLA as a decimal string. */
-  amount: string;
+  /** `amount` is in shares, as a decimal string. */
+  cards: { stock: StockCode; tier: TierName; amount: string }[];
   txHash: string | null;
-}
-
-/** 250000n -> "0.025" */
-export function formatAmount(units: bigint): string {
-  const fraction = (units % UNIT).toString().padStart(7, "0").replace(/0+$/, "");
-  return fraction ? `${units / UNIT}.${fraction}` : `${units / UNIT}`;
 }
 
 function parsePackId(value: unknown): bigint {
@@ -53,7 +44,7 @@ export function createApp(config: PublicConfig, chain: Chain) {
       networkPassphrase: PASSPHRASE,
       contractId: config.contractId,
       usdc: { code: config.usdc.code, issuer: config.usdc.issuer },
-      stock: { code: config.stock.code, issuer: config.stock.issuer },
+      stocks: config.stocks.map(({ code, issuer }) => ({ code, issuer })),
     });
   });
 
@@ -69,7 +60,7 @@ export function createApp(config: PublicConfig, chain: Chain) {
     try {
       const balance = await chain.balance(address, config.usdc);
       if (balance === null) {
-        throw new ApiError(409, "missing_trustline", "Add the mUSDC trustline to your wallet first.");
+        throw new ApiError(409, "missing_trustline", "Accept mUSDC in your wallet first.");
       }
       if (balance >= FAUCET_AMOUNT * UNIT) {
         throw new ApiError(429, "balance_too_high", `You already have ${FAUCET_AMOUNT} mUSDC or more.`);
@@ -96,16 +87,16 @@ export function createApp(config: PublicConfig, chain: Chain) {
     if (!pack) throw new ApiError(404, "pack_not_found", "There is no pack with this ID.");
     if (pack.status !== Status.Pending) return settled(packId, pack);
 
-    const [info, ledger, stock] = await Promise.all([
+    const [info, ledger, ...balances] = await Promise.all([
       chain.info(),
       chain.latestLedger(),
-      chain.balance(pack.buyer, config.stock),
+      ...config.stocks.map((stock) => chain.balance(pack.buyer, stock)),
     ]);
     if (ledger >= pack.bought_at + info.refund_timeout) {
       throw new ApiError(409, "reveal_expired", "This pack was not revealed in time. You can refund it.");
     }
-    if (stock === null) {
-      throw new ApiError(409, "missing_trustline", "Add the mTSLA trustline to your wallet, then retry.");
+    if (balances.includes(null)) {
+      throw new ApiError(409, "missing_trustline", "Accept all three mock stocks in your wallet, then retry.");
     }
 
     try {
@@ -154,8 +145,13 @@ export function createApp(config: PublicConfig, chain: Chain) {
 function toReveal(packId: bigint, pack: Pack, txHash: string | null): Reveal {
   return {
     packId: packId.toString(),
-    tier: TIERS[pack.tier],
-    amount: formatAmount(pack.amount),
+    cards: pack.cards
+      .filter((card) => card.tier > 0)
+      .map((card) => ({
+        stock: STOCKS[card.stock].code,
+        tier: TIERS[card.tier - 1].name,
+        amount: formatAmount(card.amount),
+      })),
     txHash,
   };
 }

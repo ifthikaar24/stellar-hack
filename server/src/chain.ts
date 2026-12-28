@@ -6,10 +6,10 @@ import {
   Operation,
   contract,
   nativeToScVal,
-  rpc,
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { PatientServer } from "../../shared/rpc.ts";
 import { PASSPHRASE, submit } from "../../shared/submit.ts";
 import type { Config } from "./config.ts";
 import { createQueue } from "./queue.ts";
@@ -20,16 +20,18 @@ export const Status = { Pending: 0, Revealed: 1, Refunded: 2 } as const;
 /** Matches `Pack` in the contract. */
 export interface Pack {
   buyer: string;
+  product: number;
+  paid: bigint;
   status: number;
-  tier: number;
-  amount: bigint;
+  /** Empty until revealed. A slot with tier 0 holds no card. */
+  cards: { stock: number; tier: number; amount: bigint }[];
   bought_at: number;
 }
 
 export interface Info {
-  price: bigint;
-  available: bigint;
-  max_payout: bigint;
+  single_price: bigint;
+  pack_price: bigint;
+  cards_available: number;
   refund_timeout: number;
   packs_sold: bigint;
 }
@@ -54,7 +56,7 @@ export interface Chain {
 }
 
 export function connect(config: Config): Chain {
-  const server = new rpc.Server(config.rpcUrl);
+  const server = new PatientServer(config.rpcUrl);
   const packContract = new Contract(config.contractId);
   const loadClient = () =>
     contract.Client.from<PackContract>({

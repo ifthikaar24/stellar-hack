@@ -1,79 +1,89 @@
-import { Status, formatAmount, packAction } from "../flow.ts";
-import { STOCK_PRICE, TIERS } from "../tiers.ts";
+import { STOCKS, TIERS, formatAmount } from "../../../shared/stocks.ts";
+import { type Pack, Product, Status, packAction } from "../flow.ts";
 import type { ShopState } from "../useShop.ts";
+import { TiltCard } from "./StockCard.tsx";
 
 interface Props {
   state: ShopState;
-  onOpen: (packId: bigint) => void;
+  onOpen: (pack: Pack) => void;
 }
+
+const nameOf = (pack: Pack) => `${pack.product === Product.Single ? "Single" : "Pack"} ${pack.id}`;
 
 export function Collection({ state, onOpen }: Props) {
   const { address, account, packs, shop, busy } = state;
   if (!address) return <p className="empty">Connect your wallet in the shop to see your collection.</p>;
   if (!account || !shop) return <p className="empty">Reading your collection…</p>;
 
-  const stock = account.stock ?? 0n;
+  const worth = STOCKS.reduce((sum, { price }, index) => sum + (account.stocks[index] ?? 0n) * BigInt(price), 0n);
+  const pending = packs.filter((pack) => pack.status === Status.Pending);
+  const opened = packs.filter((pack) => pack.status === Status.Revealed);
+  const refunded = packs.filter((pack) => pack.status === Status.Refunded);
+
   return (
     <section className="collection">
-      <dl className="balances">
+      <h1>Your collection</h1>
+      <p className="collection-worth">
+        Worth {formatAmount(worth)} mUSDC at the demo prices.{" "}
+        <a href={`https://stellar.expert/explorer/testnet/account/${address}`} target="_blank" rel="noreferrer">
+          View your account
+        </a>
+      </p>
+      <dl>
+        {STOCKS.map(({ code }, index) => (
+          <div key={code}>
+            <dt>{code}</dt>
+            <dd>{formatAmount(account.stocks[index] ?? 0n)}</dd>
+          </div>
+        ))}
         <div>
-          <dt>Mock Tesla stock</dt>
-          <dd>
-            {formatAmount(stock)} <span>mTSLA</span>
-          </dd>
-          <dd className="balance-note">{formatAmount(stock * BigInt(STOCK_PRICE))} mUSDC at the demo price</dd>
-        </div>
-        <div>
-          <dt>Test money</dt>
-          <dd>
-            {formatAmount(account.usdc ?? 0n)} <span>mUSDC</span>
-          </dd>
-          <dd className="balance-note">
-            <a href={`https://stellar.expert/explorer/testnet/account/${address}`} target="_blank" rel="noreferrer">
-              View your account
-            </a>
-          </dd>
+          <dt>mUSDC</dt>
+          <dd>{formatAmount(account.usdc ?? 0n)}</dd>
         </div>
       </dl>
 
-      <h2>Your packs</h2>
-      {packs.length === 0 ? (
-        <p className="empty">No packs yet. Buy one in the shop and its card will show up here.</p>
-      ) : (
-        <ul className="pack-list">
-          {packs.map((pack) => {
-            const tier = TIERS.find(({ id }) => id === pack.tier);
-            const action = packAction(pack, shop);
-            return (
+      {pending.length > 0 && (
+        <>
+          <h2>Waiting to be opened</h2>
+          <ul className="pending">
+            {pending.map((pack) => (
               <li key={pack.id.toString()}>
-                <i className={`swatch ${tier ? `card-${tier.name.toLowerCase()}` : "swatch-sealed"}`} />
-                <span>Pack {pack.id.toString()}</span>
-                <strong>
-                  {tier ? tier.name : pack.status === Status.Refunded ? "Refunded" : "Not opened"}
-                </strong>
-                <span className="pack-list-end">
-                  {tier && `${formatAmount(pack.amount)} mTSLA`}
-                  {action === "open" && (
-                    <button type="button" className="button-quiet" onClick={() => onOpen(pack.id)}>
-                      Open
-                    </button>
-                  )}
-                  {action === "refund" && (
-                    <button
-                      type="button"
-                      className="button-quiet"
-                      disabled={busy !== null}
-                      onClick={() => state.refund(pack.id)}
-                    >
-                      Refund {formatAmount(shop.price)} mUSDC
-                    </button>
-                  )}
-                </span>
+                <span className={`choice-foil ${pack.product === Product.Pack ? "foil-pack" : "foil-single"}`} />
+                <strong>{nameOf(pack)}</strong>
+                {packAction(pack, shop) === "open" ? (
+                  <button type="button" className="key" onClick={() => onOpen(pack)}>
+                    Open
+                  </button>
+                ) : (
+                  <button type="button" className="key" disabled={busy !== null} onClick={() => state.refund(pack.id)}>
+                    Refund {formatAmount(pack.paid)} mUSDC
+                  </button>
+                )}
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        </>
       )}
+
+      <h2>Your cards</h2>
+      {opened.length === 0 && <p className="empty">No cards yet. Open a pack in the shop and its cards land here.</p>}
+      <ul className="binder">
+        {opened.flatMap((pack) =>
+          pack.cards
+            .filter((card) => card.tier > 0)
+            .map((card, index) => (
+              <li key={`${pack.id}-${index}`}>
+                <TiltCard
+                  stock={STOCKS[card.stock].code}
+                  tier={TIERS[card.tier - 1].name}
+                  amount={formatAmount(card.amount)}
+                />
+                <span>{nameOf(pack)}</span>
+              </li>
+            )),
+        )}
+      </ul>
+      {refunded.length > 0 && <p>Refunded: {refunded.map(nameOf).join(", ")}</p>}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { UserError } from "./errors.ts";
-import type { TierName } from "./tiers.ts";
+import type { CardData } from "./components/StockCard.tsx";
 
 interface AssetId {
   code: string;
@@ -11,13 +11,12 @@ export interface Config {
   networkPassphrase: string;
   contractId: string;
   usdc: AssetId;
-  stock: AssetId;
+  stocks: AssetId[];
 }
 
 export interface Reveal {
   packId: string;
-  tier: TierName;
-  amount: string;
+  cards: CardData[];
   txHash: string | null;
 }
 

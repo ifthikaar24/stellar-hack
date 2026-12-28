@@ -1,32 +1,44 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Account, type Pack, type Shop, Status, formatAmount, nextStep, packAction } from "../src/flow.ts";
-import { STOCK_PRICE, TIERS } from "../src/tiers.ts";
+import { STOCKS, TIERS } from "../../shared/stocks.ts";
+import { type Account, type Pack, Product, type Shop, Status, amountFor, nextStep, packAction } from "../src/flow.ts";
+import { sampleCards } from "../src/sample.ts";
 
 const shop: Shop = {
-  price: 100_000_000n,
-  available: 2_500_000n,
-  max_payout: 2_500_000n,
+  single_price: 100_000_000n,
+  pack_price: 250_000_000n,
+  cards_available: 3,
   refund_timeout: 60,
   packs_sold: 1n,
   ledger: 159,
 };
-const account: Account = { funded: true, usdc: 100_000_000n, stock: 0n };
-const pack: Pack = { id: 1n, buyer: "G", status: Status.Pending, tier: 0, amount: 0n, bought_at: 100 };
+const account: Account = { funded: true, usdc: 250_000_000n, stocks: [0n, 0n, 0n] };
+const pack: Pack = {
+  id: 1n,
+  buyer: "G",
+  product: Product.Pack,
+  paid: 250_000_000n,
+  status: Status.Pending,
+  cards: [],
+  bought_at: 100,
+};
+const { Single } = Product;
 
 test("each missing requirement has its own step", () => {
-  assert.equal(nextStep(null, null, shop), "connect");
-  assert.equal(nextStep("G", { funded: false, usdc: null, stock: null }, shop), "fund");
-  assert.equal(nextStep("G", { ...account, usdc: null }, shop), "trustlines");
-  assert.equal(nextStep("G", { ...account, stock: null }, shop), "trustlines");
-  assert.equal(nextStep("G", { ...account, usdc: 99_999_999n }, shop), "faucet");
-  assert.equal(nextStep("G", account, shop), "buy");
+  const step = (address: string | null, value: Account | null) => nextStep(address, value, shop, Product.Pack);
+  assert.equal(step(null, null), "connect");
+  assert.equal(step("G", { funded: false, usdc: null, stocks: [null, null, null] }), "fund");
+  assert.equal(step("G", { ...account, usdc: null }), "trustlines");
+  assert.equal(step("G", { ...account, stocks: [0n, null, 0n] }), "trustlines");
+  assert.equal(step("G", { ...account, usdc: 249_999_999n }), "faucet");
+  assert.equal(step("G", account), "buy");
 });
 
-test("sold out wins over every other step", () => {
-  const empty = { ...shop, available: 2_499_999n };
-  assert.equal(nextStep(null, null, empty), "soldOut");
-  assert.equal(nextStep("G", account, empty), "soldOut");
+test("a single needs less money and less stock than a pack", () => {
+  assert.equal(nextStep("G", { ...account, usdc: 100_000_000n }, shop, Single), "buy");
+  assert.equal(nextStep("G", account, { ...shop, cards_available: 2 }, Product.Pack), "soldOut");
+  assert.equal(nextStep("G", account, { ...shop, cards_available: 2 }, Single), "buy");
+  assert.equal(nextStep(null, null, { ...shop, cards_available: 0 }, Single), "soldOut");
 });
 
 test("a pending pack opens before the timeout and refunds from it onward", () => {
@@ -36,13 +48,33 @@ test("a pending pack opens before the timeout and refunds from it onward", () =>
   assert.equal(packAction({ ...pack, status: Status.Refunded }, shop), null);
 });
 
-test("amounts are formatted for reading", () => {
-  assert.equal(formatAmount(250_000n), "0.025");
-  assert.equal(formatAmount(12_345_000_000n), "1,234.5");
+test("the odds match the stated averages", () => {
+  assert.equal(TIERS.reduce((sum, tier) => sum + tier.odds, 0), 100);
+  const average = TIERS.reduce((sum, tier) => sum + tier.odds * tier.value, 0) / 100;
+  assert.equal(average, 7.9);
+  assert.equal(average * 2.5, 19.75);
 });
 
-test("the odds table is consistent with the stated average", () => {
-  assert.equal(TIERS.reduce((sum, tier) => sum + tier.odds, 0), 100);
-  for (const tier of TIERS) assert.ok(Math.abs(Number(tier.amount) * STOCK_PRICE - tier.value) < 1e-9);
-  assert.equal(TIERS.reduce((sum, tier) => sum + tier.odds * tier.value, 0) / 100, 7.9);
+test("most packs are worth less than they cost", () => {
+  let behind = 0;
+  for (const a of TIERS)
+    for (const b of TIERS) {
+      const two = (a.odds * b.odds) / 10_000;
+      if (a.value + b.value < 25) behind += two / 2;
+      for (const c of TIERS) if (a.value + b.value + c.value < 25) behind += (two * c.odds) / 200;
+    }
+  assert.ok(behind > 0.7, String(behind));
+});
+
+test("samples follow the same rules as real packs", () => {
+  for (let i = 0; i < 200; i++) {
+    assert.equal(sampleCards(Single).length, 1);
+    const cards = sampleCards(Product.Pack);
+    assert.ok(cards.length === 2 || cards.length === 3);
+    for (const card of cards) {
+      const { price } = STOCKS.find(({ code }) => code === card.stock)!;
+      const { value } = TIERS.find(({ name }) => name === card.tier)!;
+      assert.equal(card.amount, amountFor(value, price));
+    }
+  }
 });

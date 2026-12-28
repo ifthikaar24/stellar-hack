@@ -2,23 +2,24 @@
  * Creates a complete StockPacks deployment on testnet and writes `.env`.
  *
  * Every run makes fresh accounts, so no existing secrets are needed. The issuer
- * key is dropped at the end, which fixes the supply of both mock assets.
+ * key is dropped at the end, which fixes the supply of every mock asset.
  */
 import { copyFile, readFile, writeFile } from "node:fs/promises";
-import { Asset, Keypair, Operation, contract, hash, rpc } from "@stellar/stellar-sdk";
+import { Address, Asset, Contract, Keypair, Operation, contract, hash, nativeToScVal } from "@stellar/stellar-sdk";
+import { PatientServer } from "../shared/rpc.ts";
+import { STOCKS, TIERS, UNIT } from "../shared/stocks.ts";
 import { FEE, PASSPHRASE, submit } from "../shared/submit.ts";
 
 const RPC_URL = process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
 const ROOT = new URL("../", import.meta.url);
 
-/** One whole token. Stellar assets have 7 decimals. */
-const UNIT = 10_000_000n;
-const PACK_PRICE = 10n * UNIT;
-/** Covers 400 of the largest payouts. */
-const STOCK_INVENTORY = 100n * UNIT;
+const SINGLE_PRICE = 10n * UNIT;
+const PACK_PRICE = 25n * UNIT;
+/** Stock enough of each asset for this many of the best card. */
+const CARDS_COVERED = 1000;
 const FAUCET_SUPPLY = "1000000";
 
-const server = new rpc.Server(RPC_URL);
+const server = new PatientServer(RPC_URL);
 
 type SubmitArguments = Parameters<typeof submit> extends [unknown, ...infer Rest] ? Rest : never;
 
@@ -28,15 +29,6 @@ async function step(label: string, ...args: SubmitArguments) {
 
 function report(label: string, txHash: string) {
   console.log(`  ${label}: ${txHash}`);
-}
-
-function clientOptions(signer: Keypair) {
-  return {
-    rpcUrl: RPC_URL,
-    networkPassphrase: PASSPHRASE,
-    publicKey: signer.publicKey(),
-    signTransaction: new contract.KeypairSigner(signer, PASSPHRASE),
-  };
 }
 
 async function backUpEnv(path: URL) {
@@ -53,14 +45,18 @@ const issuer = Keypair.random();
 const admin = Keypair.random();
 const faucet = Keypair.random();
 const usdc = new Asset("mUSDC", issuer.publicKey());
-const stock = new Asset("mTSLA", issuer.publicKey());
+const stocks = STOCKS.map((stock) => ({ ...stock, asset: new Asset(stock.code, issuer.publicKey()) }));
 const wasm = await readFile(new URL("wasm/stockpacks.wasm", ROOT));
+
+const deployAsset = (asset: Asset, payer: Keypair) =>
+  step(`Deploy ${asset.code}`, [Operation.createStellarAssetContract({ asset })], [payer], { soroban: true });
 
 console.log("Funding three new testnet accounts...");
 await Promise.all([issuer, admin, faucet].map((account) => server.fundAddress(account.publicKey())));
 
 // Each account has its own sequence number, so the three can submit at once.
-console.log("Issuing mUSDC and mTSLA, and uploading the contract...");
+console.log("Issuing the mock assets, and uploading the contract...");
+const [tesla, apple, nvidia] = stocks;
 await Promise.all([
   step(
     "Fund faucet",
@@ -69,11 +65,11 @@ await Promise.all([
       Operation.payment({ destination: faucet.publicKey(), asset: usdc, amount: FAUCET_SUPPLY }),
     ],
     [issuer, faucet],
-  ).then(() =>
-    step("Deploy mTSLA", [Operation.createStellarAssetContract({ asset: stock })], [issuer], { soroban: true }),
+  ).then(() => deployAsset(tesla.asset, issuer)),
+  deployAsset(usdc, faucet).then(() => deployAsset(apple.asset, faucet)),
+  step("Upload WASM", [Operation.uploadContractWasm({ wasm })], [admin], { soroban: true }).then(() =>
+    deployAsset(nvidia.asset, admin),
   ),
-  step("Deploy mUSDC", [Operation.createStellarAssetContract({ asset: usdc })], [faucet], { soroban: true }),
-  step("Upload WASM", [Operation.uploadContractWasm({ wasm })], [admin], { soroban: true }),
 ]);
 
 console.log("Deploying the pack contract...");
@@ -81,37 +77,43 @@ const deployment = await contract.Client.deploy(
   {
     admin: admin.publicKey(),
     usdc: usdc.contractId(PASSPHRASE),
-    stock: stock.contractId(PASSPHRASE),
-    price: PACK_PRICE,
+    stocks: stocks.map(({ asset, price }) => ({ token: asset.contractId(PASSPHRASE), price: BigInt(price) * UNIT })),
+    single_price: SINGLE_PRICE,
+    pack_price: PACK_PRICE,
   },
-  { ...clientOptions(admin), wasmHash: hash(wasm), fee: FEE },
+  {
+    rpcUrl: RPC_URL,
+    networkPassphrase: PASSPHRASE,
+    publicKey: admin.publicKey(),
+    signTransaction: new contract.KeypairSigner(admin, PASSPHRASE),
+    wasmHash: hash(wasm),
+    fee: FEE,
+  },
 );
 const deployed = await deployment.signAndSend();
 const packId = deployed.result.options.contractId;
 report("Deploy pack contract", deployed.sendTransactionResponse!.hash);
 
-console.log("Stocking the contract with mTSLA...");
-interface AssetContract {
-  mint(
-    args: { to: string; amount: bigint },
-    options: contract.MethodOptions,
-  ): Promise<contract.AssembledTransaction<null>>;
+console.log("Stocking the contract...");
+const bestCard = Math.max(...TIERS.map((tier) => tier.value));
+for (const { asset, code, price } of stocks) {
+  const amount = (BigInt(CARDS_COVERED * bestCard) * UNIT) / BigInt(price);
+  const mint = new Contract(asset.contractId(PASSPHRASE)).call(
+    "mint",
+    new Address(packId).toScVal(),
+    nativeToScVal(amount, { type: "i128" }),
+  );
+  await step(`Stock ${code}`, [mint], [issuer], { soroban: true });
 }
-const stockClient = await contract.Client.from<AssetContract>({
-  ...clientOptions(issuer),
-  contractId: stock.contractId(PASSPHRASE),
-});
-const mint = await (await stockClient.mint({ to: packId, amount: STOCK_INVENTORY }, { fee: FEE })).signAndSend();
-report("Stock pack contract", mint.sendTransactionResponse!.hash);
 
-const { result: info } = await server.queryContract<{ price: bigint; available: bigint }>(
+const { result: info } = await server.queryContract<{ pack_price: bigint; cards_available: number }>(
   packId,
   "info",
   null,
   PASSPHRASE,
 );
-if (info.price !== PACK_PRICE || info.available !== STOCK_INVENTORY) {
-  throw new Error(`The deployed contract has unexpected values: price ${info.price}, stock ${info.available}`);
+if (info.pack_price !== PACK_PRICE || info.cards_available !== CARDS_COVERED) {
+  throw new Error(`The deployed contract has unexpected values: ${info.pack_price}, ${info.cards_available}`);
 }
 
 const envPath = new URL(".env", ROOT);
@@ -121,8 +123,7 @@ await writeFile(
   `# Written by \`npm run setup\`. Testnet only. Do not commit.
 STELLAR_RPC_URL=${RPC_URL}
 PACK_CONTRACT_ID=${packId}
-USDC_ISSUER=${issuer.publicKey()}
-STOCK_ISSUER=${issuer.publicKey()}
+ASSET_ISSUER=${issuer.publicKey()}
 ADMIN_SECRET=${admin.secret()}
 FAUCET_SECRET=${faucet.secret()}
 `,
@@ -133,8 +134,7 @@ console.log(`
 Done. Wrote .env
 
   Pack contract  ${packId}
-  mUSDC contract ${usdc.contractId(PASSPHRASE)}
-  mTSLA contract ${stock.contractId(PASSPHRASE)}
+${[usdc, ...stocks.map(({ asset }) => asset)].map((asset) => `  ${asset.code.padEnd(14)} ${asset.contractId(PASSPHRASE)}`).join("\n")}
   Issuer         ${issuer.publicKey()}
 
   https://stellar.expert/explorer/testnet/contract/${packId}`);

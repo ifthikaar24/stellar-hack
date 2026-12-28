@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Reveal, claimUsdc, fetchConfig, revealPack } from "./api.ts";
 import { messageOf } from "./errors.ts";
-import type { Account, Pack, Shop } from "./flow.ts";
+import type { Account, Pack, Product, Shop } from "./flow.ts";
 import { type Stellar, createStellar } from "./stellar.ts";
 import { watchAddress } from "./wallet.ts";
 
@@ -10,6 +10,7 @@ const REFRESH_MS = 15_000;
 /** The pack on the stage, from purchase until the user moves on. */
 export interface Opening {
   packId: bigint;
+  product: Product;
   reveal: Reveal | null;
   error: string | null;
 }
@@ -87,8 +88,8 @@ export function useShop() {
     setBusy(null);
   }
 
-  async function reveal(packId: bigint) {
-    setOpening({ packId, reveal: null, error: null });
+  async function reveal(packId: bigint, product: Product) {
+    setOpening({ packId, product, reveal: null, error: null });
     let outcome: Partial<Opening>;
     try {
       outcome = { reveal: await revealPack(packId.toString()) };
@@ -118,10 +119,10 @@ export function useShop() {
       run("Sending mUSDC…", async () => {
         await claimUsdc(address!);
       }),
-    buy: () =>
+    buy: (product: Product) =>
       run("Approve in your wallet…", async () => {
-        const packId = await stellar.current!.buyPack(address!);
-        void reveal(packId);
+        const packId = await stellar.current!.buyPack(address!, product);
+        void reveal(packId, product);
       }),
     refund: (packId: bigint) =>
       run("Approve in your wallet…", async () => {

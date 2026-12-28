@@ -1,21 +1,25 @@
 /** Pure rules that decide what the user can do next. */
-
-const UNIT = 10_000_000n;
+import { UNIT, formatAmount } from "../../shared/stocks.ts";
 
 export const Status = { Pending: 0, Revealed: 1, Refunded: 2 } as const;
+
+/** Matches `Product` in the contract. */
+export const Product = { Single: 0, Pack: 1 } as const;
+export type Product = (typeof Product)[keyof typeof Product];
 
 export interface Account {
   /** False until the account has some XLM. */
   funded: boolean;
-  /** Null when the trustline is missing. */
+  /** Null when the wallet has not accepted the asset yet. */
   usdc: bigint | null;
-  stock: bigint | null;
+  /** In the order of `STOCKS`. */
+  stocks: (bigint | null)[];
 }
 
 export interface Shop {
-  price: bigint;
-  available: bigint;
-  max_payout: bigint;
+  single_price: bigint;
+  pack_price: bigint;
+  cards_available: number;
   refund_timeout: number;
   packs_sold: bigint;
   ledger: number;
@@ -24,20 +28,25 @@ export interface Shop {
 export interface Pack {
   id: bigint;
   buyer: string;
+  product: Product;
+  paid: bigint;
   status: number;
-  tier: number;
-  amount: bigint;
+  /** Empty until revealed. A slot with tier 0 holds no card. */
+  cards: { stock: number; tier: number; amount: bigint }[];
   bought_at: number;
 }
 
 export type Step = "connect" | "fund" | "trustlines" | "faucet" | "soldOut" | "buy";
 
-export function nextStep(address: string | null, account: Account | null, shop: Shop): Step {
-  if (shop.available < shop.max_payout) return "soldOut";
+export const priceOf = (product: Product, shop: Shop) =>
+  product === Product.Single ? shop.single_price : shop.pack_price;
+
+export function nextStep(address: string | null, account: Account | null, shop: Shop, product: Product): Step {
+  if (shop.cards_available < (product === Product.Single ? 1 : 3)) return "soldOut";
   if (!address || !account) return "connect";
   if (!account.funded) return "fund";
-  if (account.usdc === null || account.stock === null) return "trustlines";
-  if (account.usdc < shop.price) return "faucet";
+  if (account.usdc === null || account.stocks.includes(null)) return "trustlines";
+  if (account.usdc < priceOf(product, shop)) return "faucet";
   return "buy";
 }
 
@@ -47,12 +56,8 @@ export function packAction(pack: Pack, shop: Shop): "open" | "refund" | null {
   return shop.ledger >= pack.bought_at + shop.refund_timeout ? "refund" : "open";
 }
 
-/** 250000n -> "0.025" */
-export function formatAmount(units: bigint): string {
-  const fraction = (units % UNIT).toString().padStart(7, "0").replace(/0+$/, "");
-  const whole = (units / UNIT).toLocaleString("en-US");
-  return fraction ? `${whole}.${fraction}` : whole;
-}
+/** Shares worth `value` mUSDC at `price` mUSDC each. */
+export const amountFor = (value: number, price: number) => formatAmount((BigInt(value) * UNIT) / BigInt(price));
 
 export function shortAddress(address: string): string {
   return `${address.slice(0, 4)}…${address.slice(-4)}`;

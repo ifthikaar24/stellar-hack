@@ -10,7 +10,8 @@ The spec is in [CLAUDE.md](CLAUDE.md). Deadline: 29 Dec 2026, 20:00 UTC.
 | 1 | Pack contract and tests | Done |
 | 2 | Testnet setup and deploy script | Done |
 | 3 | Server (faucet, reveal) and end-to-end script | Done |
-| 4 | Web app | Done, still to be tried with a real wallet |
+| 4 | Web app | Done, then redesigned in part 4b |
+| 4b | Single cards, packs of 2 or 3, three stocks, 3D redesign | Done, still to be tried with a real wallet |
 | 5 | README, LICENSE, fresh-clone test | Not started |
 | 6 | Submission (Official Rules, public repo, DoraHacks) | Not started |
 
@@ -61,7 +62,26 @@ Built in `web/`:
 
 Verified: 5 unit tests pass. `npm run test:web` drives Chrome through the whole flow on testnet, with a stand-in for the wallet extension. `npm run dev` starts from a clean install.
 
-Not yet tested: a real wallet extension, and refunding from the web page.
+Not yet tested: a real wallet extension.
+
+## Part 4b: Three stocks and 3D redesign
+
+This replaces parts of 1 to 4 above.
+
+Contract and server:
+- Two products: a single card (10 mUSDC) and a pack of 2 or 3 cards (25 mUSDC). Each card holds mock Tesla, Apple or Nvidia stock.
+- `reveal` transfers all three stocks every time, even zero. Stellar fixes which ledger entries a transaction may touch before the random draw, so touching only the drawn stocks would fail at random.
+- `shared/stocks.ts` holds the stocks, demo prices and odds for setup, server and web.
+- `shared/rpc.ts` waits and retries when the public testnet RPC server is too busy.
+- `.env` changed: run `npm run setup` again if yours has `USDC_ISSUER`.
+
+Web:
+- Hero "Rip a pack. Pull stock." with a foil pack between the two halves of the headline.
+- Tap the pack to open it: the top tears off, the cards rise out, spread and flip. Without a purchase, the tap opens a free sample, labelled as one.
+- 3D foil and cards in CSS, animated with Motion, turning toward the pointer. The toy car, laptop and chip are original drawings.
+- Pick a tier in the odds table to see its three cards.
+
+Verified: 19 contract tests, 13 server tests and 6 web tests pass. `npm run e2e` opened a single and three packs on testnet, and the wallet held exactly what the cards showed. `npm run test:web` covers the sample, a pack, a single opened later from the collection, a declined signature and failed draws. With `-- --refund` it also gets a real refund from the web page. Setup and `npm run e2e` also passed from a clean copy.
 
 ## Decisions
 
@@ -70,7 +90,6 @@ Not yet tested: a real wallet extension, and refunding from the web page.
 - Transactions bid 0.01 test XLM. With the minimum fee, one expired without being included.
 - The wallet kit loads only Varial, xBull, Albedo, LOBSTR, Rabet and Hana.
 - `axios` is overridden to a patched version, because the one the Stellar SDK pins has known vulnerabilities.
-
 - soroban-sdk 30 and Stellar CLI 30.1.0. Their major versions must match. Rust 1.91 or later is required.
 - On Windows without the C++ Build Tools, use the `x86_64-pc-windows-gnu` Rust toolchain.
 - Wallets Kit: use the stable `@creit.tech/stellar-wallets-kit` 2.8.0. The new `@stellar-wallets-kit/kit` is still a beta.
@@ -80,7 +99,6 @@ Not yet tested: a real wallet extension, and refunding from the web page.
 - Randomness is `env.prng()`: demo-grade, not a verifiable VRF.
 - The admin key triggers reveal, so the server can see an outcome before it settles.
 - The contract has no withdraw function. mUSDC it collects stays there, which keeps refunds covered.
-
 - Faucet rate limits are kept in memory, so they reset when the server restarts.
 - Reveals are sent one at a time from the admin account, about 5 seconds each.
 - RPC servers keep only recent events, so an old pack's reveal may come back without its transaction hash.
@@ -93,14 +111,23 @@ Deployed 28 Dec 2026 with `npm run setup`.
 
 | What | Contract ID |
 |---|---|
-| Pack contract | `CDF47TFD7BSWGD6XVKOPZN2AEWUX43RZJKLKECFKDQS4KDDR4UBG3TCT` |
-| mUSDC | `CCRMPEAUVGDSXDGXLY5XUQMXY6DFNT5GYKWYVO4NK6EKHZSMNU642AJE` |
-| mTSLA | `CBOEKBKEIZKPFCKJE5BQXMLHKOMRABQBUCL46BTF3FXOE6LLABY4SUPB` |
+| Pack contract | `CB3NXOO7DC2QENONA6EQTFS6YYDT6GHK3IWCYOU7NATG2MCPAAUWIP4Y` |
+| mUSDC | `CACCCO2XDARXRXY4SZNFUOXA46Q4YPT3CSTMNTJ6WLVHEIHLUGVK5KT3` |
+| mTSLA | `CDTRWJQA7SEAVSRZNSZ3JB2S3PBQPHOEVDDPDKEF7LFUAMR3RNCLDICK` |
+| mAAPL | `CA2XSAGPRVVL2TK55WPU6RNW7FMR7E3F7UERGGF6QDQXJMOWK3HKFNGE` |
+| mNVDA | `CBG6XX2WY2XS44AIGEP6DWGMLCPMAQXW7OJULSDJZJF2P54FGRB3NEBY` |
 
 | Transaction | Hash |
 |---|---|
-| Deploy pack contract | `291a61eba5e03a01ff920d87b97d32c7d2b75b7f6bede414925779fd29ef40dd` |
-| Stock it with mTSLA | `9667b2e37e124477bb531b2b0e6c30128c39827e4f6ce0ffbf3c9e30098cec49` |
-| Buy pack 1 | `ba466695029dbaed3503605a4a51a2ab7ed4ec820aa62feeab19ac2c3dd7a177` |
-| Reveal pack 1 (Dust) | `10cc8a04e2f9c71d7326e0d66787b399b1e946fb13417b6f4137c43075998c06` |
+| Deploy pack contract | `4a60848460f747b146268f5f9668e2ecf405d3186565a5182c4da29d55b11323` |
+| Buy a single | `e533f7c7f3d6b2fb6ce12303c96377d449501b0b637570b34249bbe7514b609f` |
+| Open it: 1 card | `7969ce6075cdb2d3ff675d6390a8c7768138e46842ee240e2e86c7d96dfa6887` |
+| Buy a pack | `ad2793cb3a4e2f2001d4dc0c4817f666c45b66c55c31f2fe23097bcc83c1b43d` |
+| Open it: 2 cards | `560f59d70aa0d634a7643f25e1e33a4180ee0af18596dfd2a2e7a7c67aa17e03` |
+| Open another: 3 cards | `5e8d261aece48af894f5fd1023b06b72d3d667d97430f9960fb8b5b75ae36313` |
+
+First version, one stock (contract `CDF47TFD7BSWGD6XVKOPZN2AEWUX43RZJKLKECFKDQS4KDDR4UBG3TCT`):
+
+| Transaction | Hash |
+|---|---|
 | Refund pack 3 | `000bd3368f763d3001b17228c91952a91dfa7fe3596d20cdcb58138271062dc3` |

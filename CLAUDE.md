@@ -1,7 +1,7 @@
 # StockPacks (working name)
 
 ## What we are building
-Trading-card-style pack opening on Stellar **testnet**. A user pays mock USDC (mUSDC), opens a pack, and keeps the mock tokenized Tesla stock (mTSLA) on the card. Mock assets only, no real money. Not affiliated with Tesla, Inc. Do not use FIFA names, logos or card designs.
+Trading-card-style pack opening on Stellar **testnet**. A user pays mock USDC (mUSDC) for a single card or a pack of 2 or 3 cards, taps to open it, and keeps the mock tokenized stocks on the cards: Tesla (mTSLA), Apple (mAAPL) or Nvidia (mNVDA). Mock assets only, no real money. Not affiliated with Tesla, Apple or Nvidia. Do not use their logos. Do not use FIFA names, logos or card designs.
 
 ## Hackathon: Stellar Hacks: Full Orbit
 - Deadline: 29 Dec 2026 20:00 UTC (30 Dec, 1:30 AM IST). Confirm on the hackathon page.
@@ -25,45 +25,52 @@ Check current official Stellar docs for versions and APIs before writing code. D
 
 ## Architecture
 ```
-React app --sign buy_pack--> Pack contract (Soroban) --> mUSDC / mTSLA (Stellar Asset Contracts)
+React app --sign buy_pack--> Pack contract (Soroban) --> mUSDC / mTSLA / mAAPL / mNVDA (Stellar Asset Contracts)
     |                              ^
     +--POST /api/reveal--> Express server (admin key) --reveal--+
 ```
 
 ## Contract
-- `__constructor(admin, usdc, stock, price)`
-- `buy_pack(buyer) -> pack_id`: buyer auth, take payment, reserve the max payout, store a pending pack.
-- `reveal(pack_id)`: **admin auth only**, pending only, roll with `env.prng()`, transfer mTSLA, release the reservation.
+- `__constructor(admin, usdc, stocks, single_price, pack_price)`
+- `buy_pack(buyer, product) -> pack_id`: buyer auth, take payment, reserve the max payout for every card, store a pending pack. `product` is Single or Pack.
+- `reveal(pack_id)`: **admin auth only**, pending only, roll with `env.prng()`, transfer the stocks, release the reservation.
 - `refund(pack_id)`: buyer auth, pending only, after a timeout in ledgers.
-- `get_pack(pack_id) -> {buyer, status, tier, amount, bought_at}`
+- `get_pack(pack_id) -> {buyer, product, paid, status, cards, bought_at}`
+- `info()`: prices, stocks, cards available, refund timeout, packs sold.
 - Events: `bought`, `revealed`, `refunded`.
 
 Rules:
-- `buy_pack` fails if the unreserved mTSLA balance is below the max payout.
+- `buy_pack` fails if any stock could not cover the max payout for every card in the product.
+- `reveal` must touch the same ledger entries whatever it draws, because the footprint is fixed by a simulation that draws differently. It transfers every stock, even an amount of zero.
 - Never buy and reveal in one transaction: a buyer could revert bad outcomes.
 - A pack settles exactly once. `reveal` works only while the pack is pending and before the refund timeout. `refund` works only while pending and after the timeout. Each path sets a final status and releases the reservation. Test both orders.
 - Extend storage TTL.
 - Randomness is demo-grade, not a verifiable VRF. The admin key triggers reveal, so the server can see an outcome before it settles. Say both in the README.
 
 ## Pack table
-Pack price 10 mUSDC. Demo stock price fixed at 400 mUSDC per mTSLA.
+| Product | Cards | Price |
+|---|---|---|
+| Single | 1 | 10 mUSDC |
+| Pack | 2 or 3, equal chance | 25 mUSDC |
 
-| Tier | Odds (of 10,000) | mTSLA | Value |
-|---|---|---|---|
-| Dust | 6000 | 0.005 | 2 |
-| Common | 3000 | 0.025 | 10 |
-| Rare | 900 | 0.075 | 30 |
-| Grail | 100 | 0.25 | 100 |
+Each card is one of the three stocks, equal chance. Fixed demo prices in mUSDC per share: mTSLA 400, mAAPL 250, mNVDA 200. Shares on a card = value / price.
 
-Expected value is 7.9 mUSDC per pack, so buyers lose 2.1 on average. Say this plainly in the README. Show the odds in the UI.
+| Tier | Odds (of 10,000) | Value (mUSDC) |
+|---|---|---|
+| Dust | 6000 | 2 |
+| Common | 3000 | 10 |
+| Rare | 900 | 30 |
+| Grail | 100 | 100 |
+
+Expected value is 7.9 mUSDC per card: 7.9 for a single (costs 10) and 19.75 for a pack (costs 25). Say this plainly in the README. Show the odds in the UI.
 
 ## Server
 - `POST /api/faucet {address}`: send test mUSDC, rate limited.
-- `POST /api/reveal {packId}`: submit `reveal`, return tier, amount and tx hash. Safe to retry.
+- `POST /api/reveal {packId}`: submit `reveal`, return the cards and tx hash. Safe to retry.
 - Admin secret in `.env` only. Commit `.env.example`.
 
 ## Web
-Connect wallet → add mUSDC and mTSLA trustlines → get test mUSDC → buy → tear and flip animation → show card and explorer link → holdings page. Handle rejected signature, missing trustline, sold out and reveal failure (retry button).
+Hero: "Rip a pack. Pull stock." 3D look, animated with Motion. Tapping the hero pack opens a free sample, always labelled as one. Connect wallet → add the four trustlines → get test mUSDC → choose single or pack → buy → tap the pack to open → show cards and explorer link → collection page. Handle rejected signature, missing trustline, sold out and reveal failure (retry button).
 
 ## Build order (finish and verify each step first)
 1. Contract with tests: buy, reveal, double reveal, wrong caller, insufficient inventory, refund, reveal-after-timeout, refund-after-reveal.
@@ -82,7 +89,7 @@ Connect wallet → add mUSDC and mTSLA trustlines → get test mUSDC → buy →
 - `npm run setup` creates and funds fresh testnet accounts, issues assets, deploys and writes `.env`, so judges need none of our secrets. Then `npm run dev` starts everything.
 - Test both commands from a fresh clone.
 - List environment variables (no secrets), contract IDs and tx hashes.
-- README lists mocks and limits: mock USDC and mTSLA, demo randomness, admin-triggered reveal, not affiliated with Tesla.
+- README lists mocks and limits: mock USDC and stocks, fixed demo prices, demo randomness, admin-triggered reveal, not affiliated with Tesla, Apple or Nvidia.
 - Read the Official Rules before submitting.
 - Public repo on GitHub.
 - Submit the BUIDL on DoraHacks. Demo video is optional.

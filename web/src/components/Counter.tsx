@@ -1,14 +1,24 @@
-import { type Step, formatAmount, nextStep } from "../flow.ts";
+import { formatAmount } from "../../../shared/stocks.ts";
+import { Product, type Step, nextStep, priceOf } from "../flow.ts";
 import type { ShopState } from "../useShop.ts";
 import { connect } from "../wallet.ts";
 
-/** One button that always does the next thing needed to get a pack. */
-export function Counter({ state }: { state: ShopState }) {
-  const { shop, account, address, busy, opening } = state;
-  if (!shop) return <p className="counter-hint">Loading the shop…</p>;
-  if (address && !account) return <p className="counter-hint">Reading your balances…</p>;
+const CHOICES = [
+  { product: Product.Single, name: "Single card", detail: "1 card" },
+  { product: Product.Pack, name: "Pack", detail: "2 or 3 cards" },
+];
 
-  const price = formatAmount(shop.price);
+interface Props {
+  state: ShopState;
+  product: Product;
+  onProduct: (product: Product) => void;
+}
+
+/** Pick a product, then one button that always does the next step to get it. */
+export function Counter({ state, product, onProduct }: Props) {
+  const { shop, account, address, busy } = state;
+  if (!shop) return <p className="counter-hint">Loading the shop…</p>;
+
   const steps: Record<Step, { label: string; hint: string; action?: () => void }> = {
     connect: {
       label: "Connect wallet",
@@ -21,34 +31,54 @@ export function Counter({ state }: { state: ShopState }) {
       action: state.fund,
     },
     trustlines: {
-      label: "Accept mUSDC and mTSLA",
-      hint: "Stellar wallets must opt in to each asset. One approval covers both.",
+      label: "Accept the test assets",
+      hint: "Stellar wallets opt in to each asset. One approval covers mUSDC and the three stocks.",
       action: state.addTrustlines,
     },
     faucet: {
       label: "Get 100 test mUSDC",
-      hint: `A pack costs ${price} mUSDC. This is free test money.`,
+      hint: "This is free test money for buying packs.",
       action: state.claimUsdc,
     },
-    soldOut: {
-      label: "Sold out",
-      hint: "There is not enough mTSLA left to cover a Grail, so sales are paused.",
+    soldOut: { label: "Sold out", hint: "Sales are paused, because the shop could not cover the best cards." },
+    buy: {
+      label: product === Product.Single ? "Buy a single card" : "Buy a pack",
+      hint: "You approve the payment in your wallet.",
+      action: () => void state.buy(product),
     },
-    buy: { label: `Buy a pack for ${price} mUSDC`, hint: "You approve the payment in your wallet.", action: state.buy },
   };
-  const step = steps[nextStep(address, account, shop)];
+  const loading = address !== null && account === null;
+  const step = steps[nextStep(address, account, shop, product)];
 
   return (
-    <div>
+    <div className="counter">
+      <fieldset disabled={busy !== null}>
+        <legend className="visually-hidden">What do you want to buy?</legend>
+        {CHOICES.map((choice) => (
+          <label key={choice.product} className="choice">
+            <input
+              type="radio"
+              name="product"
+              checked={product === choice.product}
+              onChange={() => onProduct(choice.product)}
+            />
+            <span className={`choice-foil ${choice.product === Product.Pack ? "foil-pack" : "foil-single"}`} />
+            <span>
+              <strong>{choice.name}</strong>
+              {choice.detail}, <b>{formatAmount(priceOf(choice.product, shop))} mUSDC</b>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <button
         type="button"
-        className="button button-main"
+        className="key key-main"
         onClick={step.action}
-        disabled={!step.action || busy !== null || opening !== null}
+        disabled={!step.action || busy !== null || loading}
       >
-        {(!opening && busy) || step.label}
+        {busy ?? (loading ? "Reading balances…" : step.label)}
       </button>
-      <p className="counter-hint">{opening ? "Open the pack on the table first." : step.hint}</p>
+      <p className="counter-hint">{step.hint}</p>
     </div>
   );
 }

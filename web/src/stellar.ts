@@ -6,13 +6,13 @@ import {
   Operation,
   TransactionBuilder,
   nativeToScVal,
-  rpc,
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { PatientServer } from "../../shared/rpc.ts";
 import type { Config } from "./api.ts";
 import { UserError } from "./errors.ts";
-import type { Account, Pack, Shop } from "./flow.ts";
+import type { Account, Pack, Product, Shop } from "./flow.ts";
 import { sign } from "./wallet.ts";
 
 /** Inclusion fee in stroops (0.01 test XLM), enough to get in when testnet is busy. */
@@ -28,10 +28,10 @@ export type Stellar = ReturnType<typeof createStellar>;
 
 /** `onSigned` runs once the wallet has signed and the network takes over. */
 export function createStellar(config: Config, onSigned: () => void) {
-  const server = new rpc.Server(config.rpcUrl);
+  const server = new PatientServer(config.rpcUrl);
   const packContract = new Contract(config.contractId);
   const usdc = new Asset(config.usdc.code, config.usdc.issuer);
-  const stock = new Asset(config.stock.code, config.stock.issuer);
+  const stocks = config.stocks.map(({ code, issuer }) => new Asset(code, issuer));
 
   async function send(address: string, operations: ChainOperation[], soroban: boolean) {
     const builder = new TransactionBuilder(await server.getAccount(address), {
@@ -99,12 +99,12 @@ export function createStellar(config: Config, onSigned: () => void) {
       const accountKey = xdr.LedgerKey.account(
         new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrAccountId() }),
       );
-      const [account, usdcBalance, stockBalance] = await Promise.all([
+      const [account, usdcBalance, ...stockBalances] = await Promise.all([
         readEntry(accountKey),
         trustlineBalance(address, usdc),
-        trustlineBalance(address, stock),
+        ...stocks.map((stock) => trustlineBalance(address, stock)),
       ]);
-      return { funded: account !== undefined, usdc: usdcBalance, stock: stockBalance };
+      return { funded: account !== undefined, usdc: usdcBalance, stocks: stockBalances };
     },
 
     /** The address's packs among the most recent sold, newest first. */
@@ -138,12 +138,16 @@ export function createStellar(config: Config, onSigned: () => void) {
     },
 
     async addTrustlines(address: string) {
-      await send(address, [usdc, stock].map((asset) => Operation.changeTrust({ asset })), false);
+      await send(address, [usdc, ...stocks].map((asset) => Operation.changeTrust({ asset })), false);
     },
 
     /** Returns the new pack's ID. */
-    async buyPack(address: string): Promise<bigint> {
-      const operation = packContract.call("buy_pack", new Address(address).toScVal());
+    async buyPack(address: string, product: Product): Promise<bigint> {
+      const operation = packContract.call(
+        "buy_pack",
+        new Address(address).toScVal(),
+        nativeToScVal(product, { type: "u32" }),
+      );
       const { returnValue } = await send(address, [operation], true);
       return scValToNative(returnValue!) as bigint;
     },

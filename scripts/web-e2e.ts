@@ -1,6 +1,8 @@
 /**
- * Drives the web app in Chrome against testnet, from an empty wallet to an
- * opened pack. It also declines one signature and breaks one reveal on purpose.
+ * Drives the web app in Chrome against testnet: the free sample, then an empty
+ * wallet buying and opening a pack and a single card. It declines one signature
+ * and breaks two draws on purpose. `--refund` also refunds one from the page,
+ * which takes about five more minutes.
  *
  * The page talks to a stand-in for the Varial extension, which answers the same
  * window messages and signs with a throwaway key.
@@ -72,61 +74,100 @@ try {
   page.on("pageerror", (error) => problems.push(error.message));
   await installWallet(page);
 
-  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
   const shoot = async (name: string) => {
-    if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${name}.png`, fullPage: true });
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${name}.png` });
   };
+  const failNextReveal = () => page.route("**/api/reveal", (route) => route.abort(), { times: 1 });
+  /** What every card opened so far should add up to, per asset. */
+  const totals = new Map<string, bigint>();
+
+  /** Tap the pack on the stage and add up what the page says was in it. */
+  async function openPack(sizes: number[]) {
+    await button("Tap to open your pack").click();
+    const result = page.getByText(/^Now in your wallet:/);
+    await result.waitFor();
+    const text = await result.innerText();
+    const cards = text.replace("Now in your wallet: ", "").split(", ");
+    assert.ok(sizes.includes(cards.length), text);
+    assert.equal(await page.locator(".pulled").count(), cards.length);
+    for (const [amount, code] of cards.map((card) => card.split(" "))) {
+      totals.set(code, (totals.get(code) ?? 0n) + BigInt(Math.round(Number(amount) * 1e7)));
+    }
+    const link = await page.getByRole("link", { name: "View the transaction" }).getAttribute("href");
+    assert.match(link!, /\/tx\/[0-9a-f]{64}$/);
+    await shoot(`opened-${cards.length}`);
+    assert.ok(await button("Done").evaluate((element) => element === document.activeElement), "focus is lost");
+    await page.keyboard.press("Enter");
+    console.log(`  ${text}`);
+  }
 
   await page.goto(vite.resolvedUrls!.local[0]);
   await button("Connect wallet").waitFor();
-  await shoot("1-shop");
+  await button("Try a free sample pack").press("Enter");
+  await page.getByText("These cards are not yours").waitFor();
+  await button("Back to the shop").click();
+  console.log("Sample: opens without a wallet, by keyboard");
+
   await button("Connect wallet").click();
   await page.getByText("Varial", { exact: true }).click();
-
   await button("Get test XLM").click();
-  await button("Accept mUSDC and mTSLA").waitFor();
+  await button("Accept the test assets").waitFor();
   declineNext = true;
-  await button("Accept mUSDC and mTSLA").click();
+  await button("Accept the test assets").click();
   await page.getByText("You declined the transaction").waitFor();
   console.log("Declined signature: explained, nothing charged");
-  await shoot("2-declined");
-  await button("Accept mUSDC and mTSLA").click();
+  await button("Accept the test assets").click();
   await button("Get 100 test mUSDC").click();
-  await button("Buy a pack for 10 mUSDC").waitFor();
-  console.log("New wallet: funded, trustlines added, mUSDC received");
+  await button("Buy a pack").waitFor();
+  console.log("New wallet: funded, assets accepted, mUSDC received");
 
-  await page.route("**/api/reveal", (route) => route.abort(), { times: 1 });
-  await button("Buy a pack for 10 mUSDC").click();
-  await button("Retry").waitFor();
-  await shoot("3-reveal-failed");
-  await button("Retry").click();
-  await button("Tear it open").waitFor();
-  console.log("Failed reveal: offered a retry, and the retry worked");
-  await shoot("4-ready");
-  await button("Tear it open").click();
-  await page.waitForTimeout(500);
-  await shoot("5-tearing");
-  await page.getByText(/You pulled a/).waitFor();
-  await page.waitForTimeout(1500);
-  await shoot("6-card");
-  const link = await page.getByRole("link", { name: "View the transaction" }).getAttribute("href");
-  assert.match(link!, /\/tx\/[0-9a-f]{64}$/);
+  console.log("Pack, after a failed draw and a retry:");
+  await failNextReveal();
+  await button("Buy a pack").click();
+  await button("Try again").waitFor();
+  await shoot("draw-failed");
+  await button("Try again").click();
+  await openPack([2, 3]);
 
-  const shown = parseFloat(await page.locator(".card-amount").innerText());
-  const held = await chain.balance(buyer.publicKey(), config.stock);
-  assert.equal(held, BigInt(Math.round(shown * 1e7)));
-  console.log(`Card shows ${shown} mTSLA, which matches the wallet's balance on chain`);
+  console.log("Single card, set aside and opened from the collection:");
+  await page.getByText("Single card").click();
+  await failNextReveal();
+  await button("Buy a single card").click();
+  await button("Open it later").click();
+  await button("Collection (1 to open)").click();
+  await shoot("collection-pending");
+  await button("Open").click();
+  await openPack([1]);
 
-  await button("Done").click();
+  for (const asset of config.stocks) {
+    assert.equal(await chain.balance(buyer.publicKey(), asset), totals.get(asset.code) ?? 0n, asset.code);
+  }
+  console.log("The wallet holds exactly what the cards showed");
   await button("Collection").click();
-  await page.getByText(`${shown} mTSLA`).first().waitFor();
-  await shoot("7-collection");
+  await page.locator(".binder .card").first().waitFor();
+  await shoot("collection");
+
+  if (process.argv.includes("--refund")) {
+    await button("Shop").click();
+    await page.getByText("Single card").click();
+    await failNextReveal();
+    await button("Buy a single card").click();
+    await button("Open it later").click();
+    await button("Collection (1 to open)").click();
+    console.log("Waiting about five minutes for the refund to open...");
+    await button("Refund 10 mUSDC").click({ timeout: 8 * 60_000 });
+    await page.getByText(/^Refunded: Single/).waitFor();
+    assert.equal(await chain.balance(buyer.publicKey(), config.usdc), 650_000_000n);
+    console.log("Refund: 10 mUSDC returned");
+  }
+
   await page.reload();
   await button("Disconnect").waitFor();
   console.log("Reload: still connected");
   await page.setViewportSize({ width: 390, height: 844 });
-  await button("Buy a pack for 10 mUSDC").waitFor();
-  await shoot("8-phone");
+  await button("Buy a pack").waitFor();
+  await shoot("phone");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, "the phone layout overflows");
   assert.deepEqual(problems, []);
   console.log("Passed");

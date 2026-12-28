@@ -1,9 +1,11 @@
+import { MotionConfig } from "motion/react";
 import { useState } from "react";
+import { formatAmount } from "../../shared/stocks.ts";
 import { Collection } from "./components/Collection.tsx";
-import { Counter } from "./components/Counter.tsx";
-import { OddsTable } from "./components/OddsTable.tsx";
-import { PackStage } from "./components/PackStage.tsx";
-import { Status, formatAmount, shortAddress } from "./flow.ts";
+import { Hero } from "./components/Hero.tsx";
+import { Odds } from "./components/Odds.tsx";
+import { Steps } from "./components/Steps.tsx";
+import { type Pack, Status, shortAddress } from "./flow.ts";
 import { useShop } from "./useShop.ts";
 import { disconnect } from "./wallet.ts";
 
@@ -15,32 +17,33 @@ export function App() {
   const { address, account, opening, packs } = state;
   const waiting = packs.filter((pack) => pack.status === Status.Pending && pack.id !== opening?.packId).length;
 
-  function openPack(packId: bigint) {
-    setPage("shop");
-    void state.reveal(packId);
+  function go(next: Page) {
+    setPage(next);
+    window.scrollTo(0, 0);
+  }
+
+  function openPack(pack: Pack) {
+    go("shop");
+    void state.reveal(pack.id, pack.product);
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <header>
         <span className="wordmark">StockPacks</span>
         <nav>
-          {(["shop", "collection"] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-current={page === name ? "page" : undefined}
-              onClick={() => setPage(name)}
-            >
-              {name === "shop" ? "Shop" : "Collection"}
-            </button>
-          ))}
+          <button type="button" aria-current={page === "shop" ? "page" : undefined} onClick={() => go("shop")}>
+            Shop
+          </button>
+          <button type="button" aria-current={page === "collection" ? "page" : undefined} onClick={() => go("collection")}>
+            Collection{waiting > 0 && ` (${waiting} to open)`}
+          </button>
         </nav>
         {address && (
           <div className="wallet">
             {account?.usdc != null && <span>{formatAmount(account.usdc)} mUSDC</span>}
             <span title={address}>{shortAddress(address)}</span>
-            <button type="button" onClick={() => void disconnect()}>
+            <button type="button" className="text-button" onClick={() => void disconnect()}>
               Disconnect
             </button>
           </div>
@@ -51,7 +54,7 @@ export function App() {
         {state.loadError && (
           <p className="alert" role="alert">
             {state.loadError}{" "}
-            <button type="button" className="button-quiet" onClick={() => void state.refresh()}>
+            <button type="button" className="text-button" onClick={() => void state.refresh()}>
               Reload
             </button>
           </p>
@@ -61,38 +64,21 @@ export function App() {
             {state.error}
           </p>
         )}
-
         {page === "shop" ? (
-          <div className="shop">
-            <PackStage
-              opening={opening}
-              busy={state.busy !== null}
-              onRetry={() => void state.reveal(opening!.packId)}
-              onDone={state.closePack}
-            />
-            <div className="counter">
-              <h1>Tear a pack. Keep the stock.</h1>
-              <p className="lede">Every pack holds one card, and every card is a slice of mock tokenized Tesla stock.</p>
-              <Counter state={state} />
-              {waiting > 0 && (
-                <p className="waiting">
-                  You have {waiting === 1 ? "1 unopened pack" : `${waiting} unopened packs`}.{" "}
-                  <button type="button" className="button-quiet" onClick={() => setPage("collection")}>
-                    Go to collection
-                  </button>
-                </p>
-              )}
-              <OddsTable />
-            </div>
-          </div>
+          <>
+            <Hero state={state} />
+            <Odds />
+            <Steps />
+          </>
         ) : (
           <Collection state={state} onOpen={openPack} />
         )}
       </main>
 
       <footer>
-        Stellar testnet demo. mUSDC and mTSLA are mock assets with no value. Not affiliated with Tesla, Inc.
+        StockPacks runs on Stellar testnet. mUSDC, mTSLA, mAAPL and mNVDA are mock assets with no value. Not affiliated
+        with Tesla, Apple or Nvidia.
       </footer>
-    </>
+    </MotionConfig>
   );
 }

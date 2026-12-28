@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { type TestContext, test } from "node:test";
 import { Asset, Keypair } from "@stellar/stellar-sdk";
-import { createApp, formatAmount } from "../src/app.ts";
+import { STOCKS, formatAmount } from "../../shared/stocks.ts";
+import { createApp } from "../src/app.ts";
 import { type Chain, type Pack, Status } from "../src/chain.ts";
 import { RateLimiter } from "../src/limiter.ts";
 import { createQueue } from "../src/queue.ts";
@@ -13,21 +14,40 @@ const config = {
   rpcUrl: "http://rpc.invalid",
   contractId: "C",
   usdc: new Asset("mUSDC", issuer),
-  stock: new Asset("mTSLA", issuer),
+  stocks: STOCKS.map(({ code }) => new Asset(code, issuer)),
 };
 
-const pending: Pack = { buyer, status: Status.Pending, tier: 0, amount: 0n, bought_at: 100 };
-const revealed: Pack = { ...pending, status: Status.Revealed, tier: 3, amount: 750_000n };
+const pending: Pack = {
+  buyer,
+  product: 1,
+  paid: 250_000_000n,
+  status: Status.Pending,
+  cards: [],
+  bought_at: 100,
+};
+const revealed: Pack = {
+  ...pending,
+  status: Status.Revealed,
+  cards: [
+    { stock: 0, tier: 3, amount: 750_000n },
+    { stock: 2, tier: 1, amount: 100_000n },
+    { stock: 0, tier: 0, amount: 0n },
+  ],
+};
+const cards = [
+  { stock: "mTSLA", tier: "Rare", amount: "0.075" },
+  { stock: "mNVDA", tier: "Dust", amount: "0.01" },
+];
 
-/** A chain with one pending pack that reveals as Rare. */
+/** A chain with one pending pack that holds two cards. */
 function fakeChain(overrides: Partial<Chain> = {}) {
   let pack = pending;
   const calls = { reveal: 0, sendUsdc: 0 };
   const chain: Chain = {
     info: async () => ({
-      price: 100_000_000n,
-      available: 1n,
-      max_payout: 1n,
+      single_price: 100_000_000n,
+      pack_price: 250_000_000n,
+      cards_available: 3,
       refund_timeout: 60,
       packs_sold: 1n,
     }),
@@ -65,12 +85,12 @@ async function start(t: TestContext, chain: Chain) {
   };
 }
 
-test("reveal returns the tier, amount and transaction", async (t) => {
+test("reveal returns the cards and transaction, without the empty slot", async (t) => {
   const { chain } = fakeChain();
   const post = await start(t, chain);
   assert.deepEqual(await post("/api/reveal", { packId: "1" }), {
     status: 200,
-    body: { packId: "1", tier: "Rare", amount: "0.075", txHash: "live" },
+    body: { packId: "1", cards, txHash: "live" },
   });
 });
 
@@ -79,7 +99,7 @@ test("retrying a reveal returns the same outcome without a second transaction", 
   const post = await start(t, chain);
   await post("/api/reveal", { packId: 1 });
   const again = await post("/api/reveal", { packId: 1 });
-  assert.deepEqual(again.body, { packId: "1", tier: "Rare", amount: "0.075", txHash: "from-events" });
+  assert.deepEqual(again.body, { packId: "1", cards, txHash: "from-events" });
   assert.equal(calls.reveal, 1);
 });
 
@@ -87,7 +107,7 @@ test("simultaneous reveals of one pack share a transaction", async (t) => {
   const { chain, calls } = fakeChain();
   const post = await start(t, chain);
   const results = await Promise.all([1, 2, 3].map(() => post("/api/reveal", { packId: 1 })));
-  assert.ok(results.every(({ status, body }) => status === 200 && body.tier === "Rare"));
+  assert.ok(results.every(({ status, body }) => status === 200 && body.cards.length === 2));
   assert.equal(calls.reveal, 1);
 });
 
@@ -127,7 +147,7 @@ test("reveal explains why it cannot proceed", async (t) => {
     ["bad ID", {}, "abc", 400, "invalid_pack_id"],
     ["zero ID", {}, 0, 400, "invalid_pack_id"],
     ["timed out", { latestLedger: async () => 160 }, 1, 409, "reveal_expired"],
-    ["no trustline", { balance: async () => null }, 1, 409, "missing_trustline"],
+    ["one trustline missing", { balance: async (_, { code }) => (code === "mNVDA" ? null : 0n) }, 1, 409, "missing_trustline"],
     ["refunded", { getPack: async () => ({ ...pending, status: Status.Refunded }) }, 1, 409, "refunded"],
   ];
   for (const [name, overrides, packId, status, code] of cases) {
@@ -203,5 +223,6 @@ test("amounts are formatted without trailing zeros", () => {
   assert.equal(formatAmount(50_000n), "0.005");
   assert.equal(formatAmount(2_500_000n), "0.25");
   assert.equal(formatAmount(100_000_000n), "10");
+  assert.equal(formatAmount(12_345_000_000n), "1,234.5");
   assert.equal(formatAmount(0n), "0");
 });
