@@ -1,5 +1,5 @@
 import { MotionConfig } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { formatAmount } from "../../shared/stocks.ts";
 import { Collection } from "./components/Collection.tsx";
 import { Hero } from "./components/Hero.tsx";
@@ -9,17 +9,16 @@ import { Pitch } from "./components/Pitch.tsx";
 import { Proof } from "./components/Proof.tsx";
 import { Steps } from "./components/Steps.tsx";
 import { type Pack, Status, shortAddress } from "./flow.ts";
+import { PATHS, type Page, usePage } from "./pages.ts";
 import { useShop } from "./useShop.ts";
 import { disconnect } from "./wallet.ts";
 
 /** The hero cards spread out first. The next scene loads after that. */
 const INTRO_MS = 1800;
 
-type Page = "shop" | "collection" | "proof" | "pitch";
-
 export function App() {
   const state = useShop();
-  const [page, setPage] = useState<Page>("shop");
+  const [page, go] = usePage();
   const { address, account, opening, myPacks } = state;
   const waiting = myPacks.filter((pack) => pack.status === Status.Pending && pack.id !== opening?.packId).length;
 
@@ -32,11 +31,6 @@ export function App() {
     if (page === "shop" && toPack.current) packRoom.current?.scrollIntoView();
     toPack.current = false;
   }, [page]);
-
-  function go(next: Page) {
-    setPage(next);
-    window.scrollTo(0, 0);
-  }
 
   function goToPack() {
     toPack.current = true;
@@ -53,10 +47,10 @@ export function App() {
       <header>
         <span className="wordmark">StockPacks</span>
         <nav>
-          <button type="button" aria-current={page === "shop" ? "page" : undefined} onClick={() => go("shop")}>
+          <PageLink to="shop" current={page} go={go}>
             Shop
-          </button>
-          <button type="button" aria-current={page === "collection" ? "page" : undefined} onClick={() => go("collection")}>
+          </PageLink>
+          <PageLink to="collection" current={page} go={go}>
             Collection
             {waiting > 0 && (
               <>
@@ -65,13 +59,13 @@ export function App() {
                 <span className="wide-only"> to open</span>)
               </>
             )}
-          </button>
-          <button type="button" aria-current={page === "proof" ? "page" : undefined} onClick={() => go("proof")}>
+          </PageLink>
+          <PageLink to="proof" current={page} go={go}>
             Proof
-          </button>
-          <button type="button" aria-current={page === "pitch" ? "page" : undefined} onClick={() => go("pitch")}>
+          </PageLink>
+          <PageLink to="pitch" current={page} go={go}>
             Pitch
-          </button>
+          </PageLink>
         </nav>
         {address && (
           <div className="wallet">
@@ -119,5 +113,26 @@ export function App() {
         with Tesla, Apple or Nvidia.
       </footer>
     </MotionConfig>
+  );
+}
+
+interface PageLinkProps {
+  to: Page;
+  current: Page;
+  go: (page: Page) => void;
+  children: ReactNode;
+}
+
+/** A real link, so it can also be copied or opened in a new tab. */
+function PageLink({ to, current, go, children }: PageLinkProps) {
+  function onClick(event: MouseEvent) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    go(to);
+  }
+  return (
+    <a href={PATHS[to]} aria-current={to === current ? "page" : undefined} onClick={onClick}>
+      {children}
+    </a>
   );
 }

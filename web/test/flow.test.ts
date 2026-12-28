@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STOCKS, TIERS } from "../../shared/stocks.ts";
 import { type Account, type Pack, Product, type Shop, Status, amountFor, latestPulls, nextStep, ownedCards, packAction, timeAgo } from "../src/flow.ts";
+import { pageAt } from "../src/pages.ts";
 import { sampleCards } from "../src/sample.ts";
 
 const shop: Shop = {
@@ -109,4 +110,9 @@ test("samples follow the same rules as real packs", () => {
       assert.equal(card.amount, amountFor(value, price));
     }
   }
+});
+
+test("addresses lead to pages, and unknown ones to the shop", () => {
+  const pages = ["/", "/collection", "/proof", "/pitch/", "/nope"].map(pageAt);
+  assert.deepEqual(pages, ["shop", "collection", "proof", "pitch", "shop"]);
 });

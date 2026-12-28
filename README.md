@@ -44,7 +44,7 @@ npm run dev
    mUSDC, and sells you a card or a pack.
 3. Tap the pack to open it. **View the transaction** shows the draw on a public explorer.
 4. **Collection** shows your cards. **Proof** links each pull to its transaction. **Pitch** explains the project in ten
-   slides, which you can save as a PDF.
+   slides, which you can save as a PDF. Each page has its own address, such as `/proof` and `/pitch`.
 
 ### Environment variables
 

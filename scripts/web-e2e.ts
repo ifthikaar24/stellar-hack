@@ -75,6 +75,7 @@ try {
   await installWallet(page);
 
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const menu = (name: string) => page.getByRole("navigation").getByRole("link", { name, exact: true });
   const shoot = async (name: string) => {
     if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${name}.png` });
   };
@@ -113,9 +114,9 @@ try {
   await button("Back to the shop").click();
   console.log("Sample: opens without a wallet, by keyboard");
 
-  await button("Proof").click();
+  await menu("Proof").click();
   await page.getByRole("heading", { name: "Latest pulls by everyone" }).waitFor();
-  await button("Pitch").click();
+  await menu("Pitch").click();
   const dots = page.getByRole("list", { name: "Slides" }).getByRole("button");
   for (let slide = 1; slide < (await dots.count()); slide++) {
     await page.keyboard.press("ArrowDown");
@@ -124,14 +125,14 @@ try {
   await button("Go to the shop").click();
   await page.getByRole("heading", { name: "Pick your pack" }).waitFor();
   console.log("Pitch: the keys reach every slide");
-  await button("Collection").click();
+  await menu("Collection").click();
   await page.getByText("Connect your wallet to see the cards").waitFor();
   await button("Connect wallet").click();
   await page.getByText("Varial", { exact: true }).click();
   await page.getByText("No cards yet").waitFor();
   await shoot("collection-empty");
   console.log("Collection: connects a wallet, and starts empty");
-  await button("Proof").click();
+  await menu("Proof").click();
   await page.getByText("You have not opened a pack yet").waitFor();
   await button("Go to the shop").click();
   await button("Get test XLM").click();
@@ -158,7 +159,7 @@ try {
   await failNextReveal();
   await button("Buy a single card").click();
   await button("Open it later").click();
-  await button("Collection (1 to open)").click();
+  await menu("Collection (1 to open)").click();
   await shoot("collection-pending");
   await button("Open").click();
   await openPack([1]);
@@ -167,7 +168,7 @@ try {
     assert.equal(await chain.balance(buyer.publicKey(), asset), totals.get(asset.code) ?? 0n, asset.code);
   }
   console.log("The wallet holds exactly what the cards showed");
-  await button("Collection").click();
+  await menu("Collection").click();
   await page.locator(".binder .card").first().waitFor();
   const tiers = page.getByRole("group", { name: "Show cards by tier" }).getByRole("button");
   const counts = (await tiers.locator("strong").allInnerTexts()).map(Number);
@@ -186,12 +187,12 @@ try {
   console.log("Collection: counts every card by tier, and filters by one");
 
   if (process.argv.includes("--refund")) {
-    await button("Shop").click();
+    await menu("Shop").click();
     await page.getByText("Single card").click();
     await failNextReveal();
     await button("Buy a single card").click();
     await button("Open it later").click();
-    await button("Collection (1 to open)").click();
+    await menu("Collection (1 to open)").click();
     console.log("Waiting about five minutes for the refund to open...");
     await button("Refund 10 mUSDC").click({ timeout: 8 * 60_000 });
     await page.getByText(/^Refunded: Single/).waitFor();
@@ -199,7 +200,7 @@ try {
     console.log("Refund: 10 mUSDC returned");
   }
 
-  await button("Proof").click();
+  await menu("Proof").click();
   const latest = page.getByRole("list", { name: "Your latest pulls" });
   for (const link of revealLinks) await latest.locator(`a[href="${link}"]`).waitFor();
   await shoot("proof");
@@ -208,7 +209,15 @@ try {
 
   await page.reload();
   await button("Disconnect").waitFor();
-  console.log("Reload: still connected");
+  await latest.waitFor();
+  assert.equal(new URL(page.url()).pathname, "/proof");
+  console.log("Reload: still connected, on the same page");
+  await menu("Collection").click();
+  await page.goBack();
+  await latest.waitFor();
+  await menu("Shop").click();
+  assert.equal(new URL(page.url()).pathname, "/");
+  console.log("Addresses: every page has one, and Back works");
   await page.setViewportSize({ width: 390, height: 844 });
   await button("Buy a pack").waitFor();
   await shoot("phone");
