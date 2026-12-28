@@ -1,0 +1,17 @@
+{
+  "name": "@stockpacks/server",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node src/index.ts",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "express": "^5.3.0"
+  }
+}

@@ -5,19 +5,10 @@
  * key is dropped at the end, which fixes the supply of both mock assets.
  */
 import { copyFile, readFile, writeFile } from "node:fs/promises";
-import {
-  Asset,
-  Keypair,
-  Networks,
-  Operation,
-  TransactionBuilder,
-  contract,
-  hash,
-  rpc,
-} from "@stellar/stellar-sdk";
+import { Asset, Keypair, Operation, contract, hash, rpc } from "@stellar/stellar-sdk";
+import { FEE, PASSPHRASE, submit } from "../shared/submit.ts";
 
 const RPC_URL = process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
-const PASSPHRASE = Networks.TESTNET;
 const ROOT = new URL("../", import.meta.url);
 
 /** One whole token. Stellar assets have 7 decimals. */
@@ -26,42 +17,16 @@ const PACK_PRICE = 10n * UNIT;
 /** Covers 400 of the largest payouts. */
 const STOCK_INVENTORY = 100n * UNIT;
 const FAUCET_SUPPLY = "1000000";
-/**
- * Inclusion fee in stroops (0.01 test XLM). The minimum of 100 gets outbid when
- * testnet is busy, and the transaction then expires without being included.
- */
-const FEE = "100000";
-const TX_LIFETIME_SECONDS = 30;
-const MAX_ATTEMPTS = 3;
 
 const server = new rpc.Server(RPC_URL);
-const transactions: Record<string, string> = {};
 
-type ClassicOperation = Parameters<TransactionBuilder["addOperation"]>[0];
+type SubmitArguments = Parameters<typeof submit> extends [unknown, ...infer Rest] ? Rest : never;
 
-/** Build, sign, send and confirm a transaction. The first signer pays for it. */
-async function submit(label: string, operations: ClassicOperation[], signers: Keypair[], soroban = false) {
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const source = await server.getAccount(signers[0].publicKey());
-    const builder = new TransactionBuilder(source, { fee: FEE, networkPassphrase: PASSPHRASE });
-    for (const operation of operations) builder.addOperation(operation);
-    let tx = builder.setTimeout(TX_LIFETIME_SECONDS).build();
-    if (soroban) tx = await server.prepareTransaction(tx);
-    tx.sign(...signers);
-
-    const sent = await server.sendTransaction(tx);
-    if (sent.status === "ERROR") throw new Error(`${label}: the network rejected ${sent.hash}`);
-    // Poll past the expiry time, so NOT_FOUND means it can no longer be included.
-    const result = await server.pollTransaction(sent.hash, { attempts: TX_LIFETIME_SECONDS + 15 });
-    if (result.status === "SUCCESS") return report(label, sent.hash);
-    if (result.status === "FAILED") throw new Error(`${label}: failed on chain (${sent.hash})`);
-    console.log(`  ${label}: expired before it was included, attempt ${attempt} of ${MAX_ATTEMPTS}`);
-  }
-  throw new Error(`${label}: never included. Testnet may be busy, so try again in a few minutes.`);
+async function step(label: string, ...args: SubmitArguments) {
+  report(label, (await submit(server, ...args)).txHash);
 }
 
 function report(label: string, txHash: string) {
-  transactions[label] = txHash;
   console.log(`  ${label}: ${txHash}`);
 }
 
@@ -97,7 +62,7 @@ await Promise.all([issuer, admin, faucet].map((account) => server.fundAddress(ac
 // Each account has its own sequence number, so the three can submit at once.
 console.log("Issuing mUSDC and mTSLA, and uploading the contract...");
 await Promise.all([
-  submit(
+  step(
     "Fund faucet",
     [
       Operation.changeTrust({ asset: usdc, source: faucet.publicKey() }),
@@ -105,10 +70,10 @@ await Promise.all([
     ],
     [issuer, faucet],
   ).then(() =>
-    submit("Deploy mTSLA", [Operation.createStellarAssetContract({ asset: stock })], [issuer], true),
+    step("Deploy mTSLA", [Operation.createStellarAssetContract({ asset: stock })], [issuer], { soroban: true }),
   ),
-  submit("Deploy mUSDC", [Operation.createStellarAssetContract({ asset: usdc })], [faucet], true),
-  submit("Upload WASM", [Operation.uploadContractWasm({ wasm })], [admin], true),
+  step("Deploy mUSDC", [Operation.createStellarAssetContract({ asset: usdc })], [faucet], { soroban: true }),
+  step("Upload WASM", [Operation.uploadContractWasm({ wasm })], [admin], { soroban: true }),
 ]);
 
 console.log("Deploying the pack contract...");
