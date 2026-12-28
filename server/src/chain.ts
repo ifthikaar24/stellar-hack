@@ -53,21 +53,31 @@ export interface Chain {
   sendUsdc(to: string, amount: string): Promise<string>;
 }
 
-export async function connect(config: Config): Promise<Chain> {
+export function connect(config: Config): Chain {
   const server = new rpc.Server(config.rpcUrl);
   const packContract = new Contract(config.contractId);
-  const client = await contract.Client.from<PackContract>({
-    contractId: config.contractId,
-    rpcUrl: config.rpcUrl,
-    networkPassphrase: PASSPHRASE,
-    server,
-  });
+  const loadClient = () =>
+    contract.Client.from<PackContract>({
+      contractId: config.contractId,
+      rpcUrl: config.rpcUrl,
+      networkPassphrase: PASSPHRASE,
+      server,
+    });
+  let client: ReturnType<typeof loadClient> | undefined;
+  /** Loaded on first use, so the server can start before the network answers. */
+  function getClient() {
+    client ??= loadClient().catch((error) => {
+      client = undefined; // Try again on the next call.
+      throw error;
+    });
+    return client;
+  }
   const adminQueue = createQueue();
   const faucetQueue = createQueue();
 
   return {
     async info() {
-      return (await client.info()).result;
+      return (await (await getClient()).info()).result;
     },
 
     async latestLedger() {
@@ -75,7 +85,7 @@ export async function connect(config: Config): Promise<Chain> {
     },
 
     async getPack(packId) {
-      const { result } = await client.get_pack({ pack_id: packId });
+      const { result } = await (await getClient()).get_pack({ pack_id: packId });
       return result.isOk() ? result.unwrap() : null;
     },
 
@@ -97,7 +107,7 @@ export async function connect(config: Config): Promise<Chain> {
     },
 
     async findRevealTx(packId, pack) {
-      const { refund_timeout } = (await client.info()).result;
+      const { refund_timeout } = (await (await getClient()).info()).result;
       const topics = [xdr.ScVal.scvSymbol("revealed"), new Address(pack.buyer).toScVal()];
       try {
         const { events } = await server.getEvents({

@@ -8,24 +8,29 @@
   },
   "scripts": {
     "setup": "node scripts/setup.ts",
+    "dev": "concurrently -k -n server,web \"npm start -w server\" \"npm run dev -w web\"",
     "server": "npm start -w server",
+    "test": "npm test --workspaces",
     "e2e": "node scripts/e2e.ts",
-    "test": "npm test -w server",
-    "build:contract": "stellar contract build --out-dir wasm",
+    "test:web": "node scripts/web-e2e.ts",
     "test:contract": "cargo test --lib",
-    "typecheck": "tsc --noEmit"
+    "build:contract": "stellar contract build --out-dir wasm",
+    "typecheck": "tsc --noEmit && npm run typecheck -w web"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.1.2"
   },
   "overrides": {
     "axios": "^1.23.0"
   },
   "workspaces": [
-    "server"
+    "server",
+    "web"
   ]
 }

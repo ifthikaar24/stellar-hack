@@ -10,7 +10,7 @@ The spec is in [CLAUDE.md](CLAUDE.md). Deadline: 29 Dec 2026, 20:00 UTC.
 | 1 | Pack contract and tests | Done |
 | 2 | Testnet setup and deploy script | Done |
 | 3 | Server (faucet, reveal) and end-to-end script | Done |
-| 4 | Web app | Not started |
+| 4 | Web app | Done, still to be tried with a real wallet |
 | 5 | README, LICENSE, fresh-clone test | Not started |
 | 6 | Submission (Official Rules, public repo, DoraHacks) | Not started |
 
@@ -46,15 +46,29 @@ Built in `server/`:
 
 Verified: 12 server tests pass, and the end-to-end script passed on testnet, also against a new deployment in a clean copy.
 
-Not yet tested on testnet: `refund` (unit tests only).
+`npm run e2e -- --refund` checks a real refund. It passed on testnet: reveal was refused after the timeout and the buyer got 10 mUSDC back.
 
 Commands: `npm run server`, `npm test`, `npm run e2e`, `npm run typecheck`
+
+## Part 4: Web app
+
+Built in `web/`:
+- One main button that always does the next step: connect, get test XLM, accept both assets, get mUSDC, buy.
+- Pack opening: tear, card flip, explorer link. A failed reveal offers Retry.
+- Collection: balances, and every pack with Open or Refund when it is still pending. It is read from the contract, so it survives a reload.
+- Messages for a declined signature, wrong network, sold out, server down and unconfirmed transactions.
+- `npm run dev` starts the server and the web app.
+
+Verified: 5 unit tests pass. `npm run test:web` drives Chrome through the whole flow on testnet, with a stand-in for the wallet extension. `npm run dev` starts from a clean install.
+
+Not yet tested: a real wallet extension, and refunding from the web page.
 
 ## Decisions
 
 - Setup is a Node script, not Stellar CLI commands as in the spec, so judges need only Node (22.18 or later).
 - Three accounts: the issuer key is discarded after setup, the admin only reveals, and the faucet only sends mUSDC. To restock, run setup again.
 - Transactions bid 0.01 test XLM. With the minimum fee, one expired without being included.
+- The wallet kit loads only Varial, xBull, Albedo, LOBSTR, Rabet and Hana.
 - `axios` is overridden to a patched version, because the one the Stellar SDK pins has known vulnerabilities.
 
 - soroban-sdk 30 and Stellar CLI 30.1.0. Their major versions must match. Rust 1.91 or later is required.
@@ -70,6 +84,8 @@ Commands: `npm run server`, `npm test`, `npm run e2e`, `npm run typecheck`
 - Faucet rate limits are kept in memory, so they reset when the server restarts.
 - Reveals are sent one at a time from the admin account, about 5 seconds each.
 - RPC servers keep only recent events, so an old pack's reveal may come back without its transaction hash.
+- `npm audit` reports vulnerabilities in packages the wallet kit installs, mostly for wallets we do not load.
+- The collection shows a user's packs among the 200 most recently sold.
 
 ## Testnet IDs and transactions
 
@@ -87,3 +103,4 @@ Deployed 28 Dec 2026 with `npm run setup`.
 | Stock it with mTSLA | `9667b2e37e124477bb531b2b0e6c30128c39827e4f6ce0ffbf3c9e30098cec49` |
 | Buy pack 1 | `ba466695029dbaed3503605a4a51a2ab7ed4ec820aa62feeab19ac2c3dd7a177` |
 | Reveal pack 1 (Dust) | `10cc8a04e2f9c71d7326e0d66787b399b1e946fb13417b6f4137c43075998c06` |
+| Refund pack 3 | `000bd3368f763d3001b17228c91952a91dfa7fe3596d20cdcb58138271062dc3` |
