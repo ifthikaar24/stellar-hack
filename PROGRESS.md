@@ -98,6 +98,7 @@ This replaces the look and the CSS 3D of part 4b.
 - Collection: counts per tier that also filter, the best cards first, and the worth of each balance.
 - Collection without a wallet, while loading or without cards: a fan of face-down cards and the button for the next step.
 - Proof page, in the menu beside Shop and Collection: the ten latest pulls (your own with a wallet connected, otherwise everyone's), read by the browser from the Stellar network, each with a link to its transaction on stellar.expert. Every card in the collection has the same link.
+- Pitch page: ten full-screen slides with keys, dots and "Save as PDF". The two contract numbers are read live.
 - Wrapper print with clean layered waves at 1536 by 2388 pixels, a finer foil shape with exact normals, and a glossy finish.
 - Smooth motion: scenes load one after another, everything is sent to the graphics chip before it is shown, ribbons bend in a shader, and sharpness drops on computers that cannot keep up.
 - Scenes load after the page and stop drawing off screen. With reduced motion, results show at once. Without WebGL, flat cards are shown.

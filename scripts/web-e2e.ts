@@ -115,6 +115,15 @@ try {
 
   await button("Proof").click();
   await page.getByRole("heading", { name: "Latest pulls by everyone" }).waitFor();
+  await button("Pitch").click();
+  const dots = page.getByRole("list", { name: "Slides" }).getByRole("button");
+  for (let slide = 1; slide < (await dots.count()); slide++) {
+    await page.keyboard.press("ArrowDown");
+    await page.waitForFunction((n) => document.querySelectorAll(".deck-controls li button")[n].ariaCurrent === "true", slide);
+  }
+  await button("Go to the shop").click();
+  await page.getByRole("heading", { name: "Pick your pack" }).waitFor();
+  console.log("Pitch: the keys reach every slide");
   await button("Collection").click();
   await page.getByText("Connect your wallet to see the cards").waitFor();
   await button("Connect wallet").click();
@@ -205,7 +214,7 @@ try {
   await shoot("phone");
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
-    const header = (await page.locator(".wallet").boundingBox())!;
+    const header = (await page.getByRole("navigation").boundingBox())!;
     const title = (await page.locator(".hero h1").boundingBox())!;
     assert.ok(header.y + header.height <= title.y, `the header covers the headline at ${width} pixels`);
   }

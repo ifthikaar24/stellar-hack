@@ -1,0 +1,273 @@
+/* Pitch: full-screen slides. The light moves from dawn to night along the way. */
+.has-slides {
+  scroll-snap-type: y proximity;
+}
+
+.slide {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding: 6.5rem max(var(--gutter), calc((100% - 72rem) / 2)) 5rem;
+  scroll-snap-align: start;
+}
+
+.slide-dawn {
+  background: linear-gradient(#fdf7f3, #fde6da);
+}
+
+.slide-morning {
+  background: linear-gradient(#fde6da, var(--shell));
+}
+
+.slide-noon {
+  background: linear-gradient(#f6d9dc, var(--sky));
+}
+
+.slide-sunset {
+  background: linear-gradient(#4a2c5e, #84396a 55%, #c25c68);
+}
+
+.slide-night {
+  background: linear-gradient(#26224f, #4a2c5e);
+}
+
+.slide-sunset,
+.slide-night {
+  color: #fff;
+}
+
+.slide h1,
+.slide .slide-title {
+  font-size: clamp(2.5rem, 5.4vw, 5rem);
+}
+
+.slide h2 {
+  max-width: 22ch;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+.slide > div > p {
+  max-width: 44rem;
+  margin-top: 2.25rem;
+}
+
+.slide-lead {
+  max-width: 32rem;
+  margin: 1.5rem 0 2rem;
+  font-size: 1.25rem;
+}
+
+.slide-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 2rem 4rem;
+}
+
+.slide-split .fan {
+  --w: clamp(130px, 15vw, 220px);
+  justify-self: center;
+}
+
+.slide-points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem clamp(1.5rem, 4vw, 4rem);
+  margin-top: 3rem;
+}
+
+.slide-four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.slide-points h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.slide code {
+  font: inherit;
+  font-weight: 600;
+}
+
+.slide-picture {
+  --w: 120px;
+  display: flex;
+  align-items: center;
+  height: 13rem;
+  margin-bottom: 1.25rem;
+}
+
+.slide-picture .fan {
+  --w: 100px;
+  padding: 0;
+}
+
+.slide-wrapper {
+  width: 7.25rem;
+  aspect-ratio: 1536 / 2388;
+  box-shadow: 0 10px 20px rgb(84 48 84 / 0.22);
+}
+
+.slide-cards {
+  --w: clamp(120px, 12vw, 165px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem clamp(1.5rem, 5vw, 5rem);
+  margin-top: 2.5rem;
+}
+
+.slide-cards strong {
+  display: block;
+  margin-top: 1rem;
+  font-size: 1.875rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.slide-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  margin-top: 3rem;
+}
+
+.slide-numbers div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.slide-numbers dt {
+  max-width: 15rem;
+}
+
+.slide-numbers dd {
+  margin-bottom: 0.5rem;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-weight: 500;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.slide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.75rem;
+}
+
+.slide-numbers + .slide-actions {
+  margin-top: 3rem;
+}
+
+.slide-sunset .key,
+.slide-night .key {
+  background: #fff;
+  color: var(--ink);
+}
+
+.slide-sunset .key:hover:enabled,
+.slide-night .key:hover:enabled {
+  background: #ffe9dc;
+}
+
+.slide-sunset :focus-visible,
+.slide-night :focus-visible,
+.deck-controls.is-dark :focus-visible {
+  outline-color: #fff;
+}
+
+.deck-controls ol {
+  position: fixed;
+  right: 0.75rem;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+/* A dot in a target that is easy to hit. */
+.deck-controls li button {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.deck-controls li button::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1.5px solid currentColor;
+  border-radius: 1rem;
+  transition: height 0.2s;
+}
+
+.deck-controls li button[aria-current]::before {
+  height: 1.25rem;
+  background: currentColor;
+}
+
+.deck-controls .text-button {
+  position: fixed;
+  right: var(--gutter);
+  bottom: 1.25rem;
+}
+
+.deck-controls.is-dark {
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .has-slides {
+    scroll-snap-type: none;
+  }
+  .slide {
+    padding-block: 7rem 4rem;
+  }
+  .slide-split,
+  .slide-points {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .slide-split .fan {
+    padding-bottom: 1.5rem;
+  }
+  .slide-cards {
+    --w: min(34vw, 150px);
+  }
+  /* The slides scroll like a page here, and nothing should cover them. */
+  .deck-controls {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+  .has-slides #root > header,
+  .has-slides #root > footer,
+  .has-slides .slide button,
+  .deck-controls {
+    display: none;
+  }
+  .slide {
+    height: 720px;
+    min-height: 0;
+    padding-block: 3rem;
+    break-after: page;
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+  .slide:last-child {
+    break-after: auto;
+  }
+}

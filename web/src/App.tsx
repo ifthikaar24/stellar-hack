@@ -5,6 +5,7 @@ import { Collection } from "./components/Collection.tsx";
 import { Hero } from "./components/Hero.tsx";
 import { Odds } from "./components/Odds.tsx";
 import { PackRoom } from "./components/PackRoom.tsx";
+import { Pitch } from "./components/Pitch.tsx";
 import { Proof } from "./components/Proof.tsx";
 import { Steps } from "./components/Steps.tsx";
 import { type Pack, Status, shortAddress } from "./flow.ts";
@@ -14,7 +15,7 @@ import { disconnect } from "./wallet.ts";
 /** The hero cards spread out first. The next scene loads after that. */
 const INTRO_MS = 1800;
 
-type Page = "shop" | "collection" | "proof";
+type Page = "shop" | "collection" | "proof" | "pitch";
 
 export function App() {
   const state = useShop();
@@ -37,9 +38,13 @@ export function App() {
     window.scrollTo(0, 0);
   }
 
-  function openPack(pack: Pack) {
+  function goToPack() {
     toPack.current = true;
     go("shop");
+  }
+
+  function openPack(pack: Pack) {
+    goToPack();
     void state.reveal(pack.id, pack.product);
   }
 
@@ -64,11 +69,14 @@ export function App() {
           <button type="button" aria-current={page === "proof" ? "page" : undefined} onClick={() => go("proof")}>
             Proof
           </button>
+          <button type="button" aria-current={page === "pitch" ? "page" : undefined} onClick={() => go("pitch")}>
+            Pitch
+          </button>
         </nav>
         {address && (
           <div className="wallet">
             {account?.usdc != null && <span>{formatAmount(account.usdc)} mUSDC</span>}
-            <span title={address}>{shortAddress(address)}</span>
+            <span className="wide-only" title={address}>{shortAddress(address)}</span>
             <button type="button" className="text-button" onClick={() => void disconnect()}>
               Disconnect
             </button>
@@ -90,6 +98,7 @@ export function App() {
             {state.error}
           </p>
         )}
+        {page === "pitch" && <Pitch state={state} onShop={goToPack} onProof={() => go("proof")} />}
         {page === "proof" && <Proof state={state} onShop={() => go("shop")} />}
         {page === "collection" && <Collection state={state} onOpen={openPack} onShop={() => go("shop")} />}
         {page === "shop" && (

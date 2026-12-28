@@ -43,7 +43,8 @@ npm run dev
    Click **Connect wallet**, then follow the main button. It gives you test XLM, adds the four assets, sends you 100
    mUSDC, and sells you a card or a pack.
 3. Tap the pack to open it. **View the transaction** shows the draw on a public explorer.
-4. **Collection** shows your cards. **Proof** links each pull to its transaction.
+4. **Collection** shows your cards. **Proof** links each pull to its transaction. **Pitch** explains the project in ten
+   slides, which you can save as a PDF.
 
 ### Environment variables
 
