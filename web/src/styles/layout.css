@@ -410,6 +410,17 @@ tbody .is-chosen:hover > * {
   margin: 1.25rem 0;
 }
 
+/* Beside the text, the list scrolls on its own and the text stays in view. */
+@media (min-width: 1081px) {
+  .pulls {
+    max-height: max(20rem, calc(100svh - 17rem));
+    padding-right: 0.75rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d9a99c transparent;
+  }
+}
+
 .pulls > li {
   display: grid;
   grid-template-columns: 12.5rem 1fr auto;
