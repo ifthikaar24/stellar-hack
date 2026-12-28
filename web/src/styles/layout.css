@@ -437,6 +437,11 @@ tbody .is-chosen:hover > * {
   font-size: 0.9375rem;
 }
 
+.proof h2 {
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+
 .proof .key {
   margin-top: 1.25rem;
 }

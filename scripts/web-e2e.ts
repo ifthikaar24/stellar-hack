@@ -113,6 +113,8 @@ try {
   await button("Back to the shop").click();
   console.log("Sample: opens without a wallet, by keyboard");
 
+  await button("Proof").click();
+  await page.getByRole("heading", { name: "Latest pulls by everyone" }).waitFor();
   await button("Collection").click();
   await page.getByText("Connect your wallet to see the cards").waitFor();
   await button("Connect wallet").click();
@@ -120,6 +122,8 @@ try {
   await page.getByText("No cards yet").waitFor();
   await shoot("collection-empty");
   console.log("Collection: connects a wallet, and starts empty");
+  await button("Proof").click();
+  await page.getByText("You have not opened a pack yet").waitFor();
   await button("Go to the shop").click();
   await button("Get test XLM").click();
   await button("Accept the test assets").waitFor();
@@ -187,10 +191,11 @@ try {
   }
 
   await button("Proof").click();
-  const latest = page.getByRole("list", { name: "Latest pulls" });
+  const latest = page.getByRole("list", { name: "Your latest pulls" });
   for (const link of revealLinks) await latest.locator(`a[href="${link}"]`).waitFor();
   await shoot("proof");
-  console.log("Proof: the latest pulls link to the same transactions");
+  assert.equal(await latest.getByRole("link").count(), revealLinks.length, "the list holds pulls by others");
+  console.log("Proof: shows only this wallet's pulls, linked to the same transactions");
 
   await page.reload();
   await button("Disconnect").waitFor();
