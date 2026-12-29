@@ -17,6 +17,8 @@ const issuer = required("ASSET_ISSUER");
 
 export const config = {
   port: Number(process.env.PORT ?? 3001),
+  /** Vercel puts the visitor's address in `X-Forwarded-For`, and overwrites any that the visitor sends. */
+  trustProxy: Boolean(process.env.VERCEL),
   rpcUrl: required("STELLAR_RPC_URL"),
   contractId: required("PACK_CONTRACT_ID"),
   usdc: new Asset("mUSDC", issuer),

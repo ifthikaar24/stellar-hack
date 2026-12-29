@@ -13,7 +13,8 @@ The spec is in [CLAUDE.md](CLAUDE.md). Deadline: 29 Dec 2026, 20:00 UTC.
 | 4 | Web app with 3D scenes, collection, proof and pitch pages | Done, still to be tried with a real wallet |
 | 5 | README, LICENSE, fresh-clone test | Done |
 | 6 | Code cleanup, format, lint and CI | Done |
-| 7 | Submission (Official Rules, DoraHacks) | Not started |
+| 7 | Vercel configuration | Done, not deployed yet |
+| 8 | Submission (Official Rules, DoraHacks) | Not started |
 
 ## What is built
 
@@ -41,12 +42,19 @@ The spec is in [CLAUDE.md](CLAUDE.md). Deadline: 29 Dec 2026, 20:00 UTC.
 - Three.js scenes in `web/src/three/`, with no downloaded models. `web/src/art/print.ts` draws the cards and wrappers.
 - Scenes load one after another and stop drawing off screen. With reduced motion, results show at once. Without WebGL, flat cards are shown.
 
+**Vercel** (`vercel.json`)
+- Two public services: `server` for `/api` and `web` for the rest. No bindings, because only the browser calls the server.
+- `vercel dev` looks for a file that imports `express`, so `server/src/index.ts` does, and the routes are in `api.ts`, not `app.ts`.
+- On Vercel, several copies of the server can run. Each keeps its own faucet limit.
+
 ## What is verified
 
 On 28 Dec 2026, after the cleanup:
-- 19 contract tests, 17 server tests and 10 web tests pass, and format, lint, types, clippy and the build are clean.
+- 19 contract tests, 18 server tests and 10 web tests pass, and format, lint, types, clippy and the build are clean.
 - A clean copy of the code ran `npm ci`, `npm run check`, `npm run setup` and `npm run test:web -- --refund` on testnet, against its own contract.
 - Two copies of `npm run e2e` passed at the same time with one admin account.
+
+On 29 Dec 2026, `vercel dev` ran the pages, the API and four real purchases, and `vercel build` passed. Not yet tested: a live deployment.
 
 Not yet tested: a real wallet extension.
 

@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { Address, Contract, Keypair, Operation, nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
-import { createApp } from "../server/src/app.ts";
+import { createApp } from "../server/src/api.ts";
 import { connect } from "../server/src/chain.ts";
 import { config } from "../server/src/config.ts";
 import { Product } from "../shared/contract.ts";

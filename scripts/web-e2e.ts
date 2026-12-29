@@ -14,7 +14,7 @@ import type { AddressInfo } from "node:net";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { type Page, chromium } from "playwright-core";
 import { createServer } from "vite";
-import { createApp } from "../server/src/app.ts";
+import { createApp } from "../server/src/api.ts";
 import { connect } from "../server/src/chain.ts";
 import { config } from "../server/src/config.ts";
 import { PASSPHRASE } from "../shared/submit.ts";

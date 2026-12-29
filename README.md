@@ -59,6 +59,16 @@ npm run dev
 | `FAUCET_SECRET` | Yes | Holds the test mUSDC. Only the server uses it |
 | `PORT` | No | Optional. Port of the API server, 3001 by default |
 
+### Deploy on Vercel
+
+[vercel.json](vercel.json) deploys the website and the server as one project. Requests to `/api` go to the server, and
+everything else goes to the website.
+
+1. Run `npm run setup` on your computer, if you have not yet.
+2. Import the repository on Vercel, and leave the root directory as it is.
+3. Add the first five variables above, with the values from your `.env`. Do not add `PORT`.
+4. Deploy.
+
 ### Tests
 
 | Command | What it checks |

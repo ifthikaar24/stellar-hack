@@ -4,7 +4,7 @@ import { type TestContext, test } from "node:test";
 import { Asset, Keypair } from "@stellar/stellar-sdk";
 import { type ContractPack, Product, Status } from "../../shared/contract.ts";
 import { STOCKS, formatAmount } from "../../shared/stocks.ts";
-import { createApp } from "../src/app.ts";
+import { createApp } from "../src/api.ts";
 import type { Chain } from "../src/chain.ts";
 import { RateLimiter } from "../src/limiter.ts";
 import { createQueue } from "../src/queue.ts";
@@ -12,6 +12,7 @@ import { createQueue } from "../src/queue.ts";
 const issuer = Keypair.random().publicKey();
 const buyer = Keypair.random().publicKey();
 const config = {
+  trustProxy: false,
   rpcUrl: "http://rpc.invalid",
   contractId: "C",
   usdc: new Asset("mUSDC", issuer),
@@ -71,15 +72,15 @@ function fakeChain(overrides: Partial<Chain> = {}) {
   return { chain, calls, setPack: (next: ContractPack) => (pack = next) };
 }
 
-async function start(t: TestContext, chain: Chain) {
-  const listener = createApp(config, chain).listen(0);
+async function start(t: TestContext, chain: Chain, overrides: Partial<typeof config> = {}) {
+  const listener = createApp({ ...config, ...overrides }, chain).listen(0);
   await new Promise((resolve) => listener.once("listening", resolve));
   t.after(() => listener.close());
   const base = `http://localhost:${(listener.address() as AddressInfo).port}`;
-  return async (path: string, body: unknown) => {
+  return async (path: string, body: unknown, headers: Record<string, string> = {}) => {
     const response = await fetch(base + path, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
     return { status: response.status, body: await response.json() };
@@ -200,6 +201,17 @@ test("faucet is rate limited per IP", async (t) => {
   for (let i = 0; i < 10; i++) assert.equal((await post("/api/faucet", { address: buyer })).status, 200);
   assert.equal((await post("/api/faucet", { address: buyer })).status, 429);
   assert.equal(calls.sendUsdc, 10);
+});
+
+test("visitors behind a trusted proxy each have their own faucet limit", async (t) => {
+  const claim = async (trustProxy: boolean) => {
+    const post = await start(t, fakeChain().chain, { trustProxy });
+    const from = (ip: string) => post("/api/faucet", { address: buyer }, { "x-forwarded-for": ip });
+    for (let i = 0; i < 10; i++) await from("203.0.113.1");
+    return (await from("203.0.113.2")).status;
+  };
+  assert.equal(await claim(true), 200);
+  assert.equal(await claim(false), 429, "an untrusted header must not get around the limit");
 });
 
 test("rate limiter resets after its window", () => {
