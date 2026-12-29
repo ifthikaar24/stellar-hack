@@ -4,6 +4,8 @@
 piece of mock Tesla, Apple or Nvidia stock. You pay in mock USDC, tap the pack to open it, and the stock tokens land
 in your wallet.
 
+**Live demo: [stock-packs.vercel.app](https://stock-packs.vercel.app).** The free sample needs no wallet.
+
 Everything here is a mock with no value. StockPacks is not affiliated with Tesla, Apple or Nvidia.
 
 ![The StockPacks home page: a foil pack in front of a row of cards](docs/hero.jpg)

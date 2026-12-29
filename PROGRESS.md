@@ -13,7 +13,7 @@ The spec is in [CLAUDE.md](CLAUDE.md). Deadline: 29 Dec 2026, 20:00 UTC.
 | 4 | Web app with 3D scenes, collection, proof and pitch pages | Done, still to be tried with a real wallet |
 | 5 | README, LICENSE, fresh-clone test | Done |
 | 6 | Code cleanup, format, lint and CI | Done |
-| 7 | Vercel configuration | Done, not deployed yet |
+| 7 | Vercel deployment: https://stock-packs.vercel.app | Done |
 | 8 | Submission (Official Rules, DoraHacks) | Not started |
 
 ## What is built
@@ -54,7 +54,7 @@ On 28 Dec 2026, after the cleanup:
 - A clean copy of the code ran `npm ci`, `npm run check`, `npm run setup` and `npm run test:web -- --refund` on testnet, against its own contract.
 - Two copies of `npm run e2e` passed at the same time with one admin account.
 
-On 29 Dec 2026, `vercel dev` ran the pages, the API and four real purchases, and `vercel build` passed. Not yet tested: a live deployment.
+On 29 Dec 2026, `vercel dev` ran the pages, the API and four real purchases, and `vercel build` passed. The full browser test, without the refund part, then passed on the live site.
 
 Not yet tested: a real wallet extension.
 
